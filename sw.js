@@ -22,7 +22,7 @@
 //     load after the first being instant.
 // ------------------------------------------------------------------
 
-const CACHE_VERSION = "v0.0.6";
+const CACHE_VERSION = "v0.0.7";
 const CACHE_NAME = `notely-web-${CACHE_VERSION}`;
 
 const PRECACHE_URLS = [
@@ -42,6 +42,7 @@ const PRECACHE_URLS = [
     "api/schools.js",
     "api/classes.js",
     "api/spaces.js",
+    "api/storage-usage.js",
     "api/subjects.js",
     "api/users.js",
     "api/notes.js",
@@ -58,6 +59,8 @@ const PRECACHE_URLS = [
     "services/membership.js",
     "components/avatar.js",
     "components/empty-state.js",
+    "components/storage-meter.js",
+    "components/storage-meter.css",
     "components/confirm.js",
     "components/tiny-menu.js",
     "components/profile-preview.js",

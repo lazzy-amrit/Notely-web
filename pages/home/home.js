@@ -1,38 +1,41 @@
 // ------------------------------------------------------------------
 // pages/home/home.js — dashboard
 // ------------------------------------------------------------------
+// Top to bottom: top bar -> greeting -> one hero card (the most useful
+// next step) -> storage glance -> your schools -> more starred items.
+// The hero is built from real data only: a starred note, subject or
+// class first, then your first school, then a "join a school" prompt.
+// ------------------------------------------------------------------
 
 const HomePage = {
     async render(container) {
         const user = await Session.getUser();
+        const firstName = (user?.name || user?.username || "there").split(" ")[0];
 
-        const topBar = h("div", { className: "app-header dashboard-header" }, [
-            h("h1", {}, "Notely"),
-        ]);
-
-        const header = h("div", { className: "greeting" }, [
-            h("h1", {}, `Hi, ${(user?.name || user?.username || "there").split(" ")[0]} 👋`),
-            h("p", {}, "Here's what's happening in Notely."),
-        ]);
-
-        const quickActions = h("div", { className: "quick-actions-wrap" }, [
-            h("div", { className: "quick-actions" }, [
-                this._quickAction("star", "Starred", () => Router.go("notes")),
-                this._quickAction("folder_shared", "Spaces", () => Router.go("spaces")),
-                this._quickAction("school", "Schools", () => Router.go("schools")),
-                this._quickAction("menu_book", "Notes", () => Router.go("notes")),
-                this._quickAction("person", "Profile", () => Router.go("profile")),
+        const topBar = h("div", { className: "app-header home-topbar" }, [
+            h("div", { className: "home-brand" }, [
+                h("img", { src: "assets/images/logo.png", alt: "" }),
+                h("span", {}, "Notely"),
             ]),
+            h("button", {
+                className: "home-me", type: "button", "aria-label": "Open your profile",
+                onClick: () => Router.go("profile"),
+            }, [Avatar(user?.name || user?.username, user?.profile_pic, "sm")]),
+        ]);
+
+        const greeting = h("div", { className: "home-greeting" }, [
+            h("span", { className: "home-date" }, this._dateLabel()),
+            h("h1", {}, `${this._greeting()}, ${firstName}`),
         ]);
 
         const body = h("div", { id: "home-body" });
-        mount(container, topBar, header, quickActions, body);
+        mount(container, topBar, greeting, body);
 
         // Stale-while-revalidate for the whole dashboard:
         //  1. paint instantly from the last snapshot we saved on this device
         //     (survives cache invalidation after mutations, unlike the
         //     per-request cache), so nothing waits on the network;
-        //  2. fire both requests independently — each one updates just
+        //  2. fire the requests independently — each one updates just
         //     its own part of the screen the moment it lands;
         //  3. also listen for background cache refreshes, so data that was
         //     served stale gets swapped in when the fresh copy arrives.
@@ -40,6 +43,7 @@ const HomePage = {
         const state = {
             schools: snap?.schools ?? null,
             stars: snap?.stars ?? null,
+            storage: snap?.storage ?? null,
         };
         const alive = () => body.isConnected;
         const persist = () => this._saveSnapshot(state);
@@ -56,6 +60,7 @@ const HomePage = {
         const sources = {
             schools: { path: "/school/dashboard", load: () => SchoolsApi.dashboard() },
             stars:   { path: "/stars",            load: () => StarsApi.list() },
+            storage: { path: "/storage/me",       load: () => StorageUsageApi.me() },
         };
 
         const apply = (key, value) => {
@@ -81,9 +86,23 @@ const HomePage = {
                 .catch(() => {
                     // Keep whatever we already showed; only stop the
                     // skeleton if there was nothing to show at all.
+                    // (Storage is a bonus card — if it fails it just stays hidden.)
+                    if (key === "storage") return;
                     if (state[key] === null) { state[key] = key === "stars" ? { classes: [], subjects: [], notes: [] } : []; schedule(); }
                 });
         });
+    },
+
+    // ---- Greeting ----
+    _greeting() {
+        const hour = new Date().getHours();
+        if (hour >= 5 && hour < 12) return "Good morning";
+        if (hour >= 12 && hour < 17) return "Good afternoon";
+        return "Good evening";
+    },
+
+    _dateLabel() {
+        return new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
     },
 
     // ---- Dashboard snapshot (last good data, shown instantly next visit) ----
@@ -104,130 +123,165 @@ const HomePage = {
         } catch { /* storage full — the screen still works without a snapshot */ }
     },
 
+    // ---- Paint ----
     _paint(body, state, persist) {
-        const allEmpty = state.schools === null && state.stars === null;
-        if (allEmpty) {
-            mount(body, h("div", { className: "skeleton-row" }, [h("div", { className: "skeleton skeleton-avatar" }), h("div", { className: "skeleton skeleton-line" })]));
+        if (state.schools === null && state.stars === null) {
+            mount(body,
+                h("div", { className: "skeleton home-hero-skeleton" }),
+                h("div", { className: "skeleton skeleton-line", style: "margin-top:14px;height:58px;border-radius:18px;flex:none" })
+            );
             return;
         }
 
         const schools = state.schools;
         const stars = state.stars || { classes: [], subjects: [], notes: [] };
-        const starredTotal = (stars.classes?.length || 0) + (stars.subjects?.length || 0) + (stars.notes?.length || 0);
+        const items = this._starItems(stars);
+        const heroItem = stars.notes?.length ? items.find(i => i.kind === "note") : (stars.subjects?.length ? items.find(i => i.kind === "subject") : items[0]);
 
-        const statRow = h("div", { className: "stat-row" }, [
-            this._stat(schools ? schools.length : "–", "Schools"),
-            this._stat(state.stars ? starredTotal : "–", "Starred"),
-            this._stat(state.stars ? (stars.notes?.length || 0) : "–", "Notes"),
-        ]);
+        const parts = [];
 
-        const sections = [];
+        // Hero: waits for stars so it doesn't flip from "school" to "starred" a moment later.
+        parts.push(state.stars === null
+            ? h("div", { className: "skeleton home-hero-skeleton" })
+            : this._hero(heroItem, schools));
 
-        sections.push(h("div", { className: "section-title" }, [
-            h("span", {}, "Your schools"),
-            schools && schools.length ? h("span", { className: "link", onClick: () => Router.go("schools") }, "See all") : null,
-        ]));
+        if (state.storage) parts.push(this._storageGlance(state.storage));
 
-        if (schools === null) {
-            sections.push(h("div", { className: "skeleton-row" }, [h("div", { className: "skeleton skeleton-avatar" }), h("div", { className: "skeleton skeleton-line" })]));
-        } else if (schools.length === 0) {
-            sections.push(EmptyState({
-                icon: "school",
-                title: "You haven't joined a school yet",
-                subtitle: "Create one as a teacher or join with a code from your school.",
-                actionLabel: "Go to Schools",
-                onAction: () => Router.go("schools"),
-            }));
-        } else {
-            const list = h("div", { className: "card" });
-            schools.slice(0, 4).forEach((s) => {
-                list.appendChild(h("div", {
-                    className: "card-row", onClick: () => Router.go(`schools/${s.id}`),
-                }, [
-                    Avatar(s.name, s.profile_pic, "sm"),
-                    h("div", { className: "card-row-text" }, [
-                        h("div", { className: "card-row-title" }, s.name),
-                        h("div", { className: "card-row-sub" }, s.role),
-                    ]),
+        // Your schools
+        if (schools && schools.length) {
+            parts.push(this._sectionHead("Your schools", true, () => Router.go("schools")));
+            const list = h("div", { className: "home-list" });
+            schools.slice(0, 4).forEach(s => list.appendChild(h("div", {
+                className: "home-row", onClick: () => Router.go(`schools/${s.id}`),
+            }, [
+                Avatar(s.name, s.profile_pic, "sm"),
+                h("div", { className: "home-row-text" }, [h("div", { className: "home-row-title" }, s.name)]),
+                h("span", { className: "home-chip" }, s.role),
+                h("span", { className: "material-symbols-rounded home-chev" }, "chevron_right"),
+            ])));
+            parts.push(list);
+        } else if (schools === null) {
+            parts.push(h("div", { className: "skeleton skeleton-line", style: "margin-top:26px;height:120px;border-radius:20px;flex:none" }));
+        }
+
+        // Starred
+        if (state.stars !== null) {
+            const rest = items.filter(i => i !== heroItem);
+            if (rest.length) {
+                parts.push(this._sectionHead(heroItem ? "Also starred" : "Starred", true, () => Router.go("notes")));
+                const list = h("div", { className: "home-list" });
+                rest.slice(0, 5).forEach(i => list.appendChild(this._starRow(i)));
+                parts.push(list);
+            } else if (!heroItem) {
+                parts.push(this._sectionHead("Starred", false));
+                parts.push(h("div", { className: "home-hint" }, [
+                    h("span", { className: "material-symbols-rounded" }, "star"),
+                    h("p", {}, "Star a class, subject or note and it shows up here for one-tap access."),
                 ]));
-            });
-            sections.push(list);
+            }
         }
 
-        sections.push(h("div", { className: "section-title" }, [
-            h("span", {}, "Starred"),
-            starredTotal ? h("span", { className: "link", onClick: () => Router.go("notes") }, "See all") : null,
-        ]));
-
-        if (state.stars === null) {
-            sections.push(h("div", { className: "skeleton-row" }, [h("div", { className: "skeleton skeleton-avatar" }), h("div", { className: "skeleton skeleton-line" })]));
-        } else if (starredTotal === 0) {
-            sections.push(EmptyState({
-                icon: "star",
-                title: "Nothing starred yet",
-                subtitle: "Star classes, subjects or notes and they'll show up here for one-tap access.",
-                actionLabel: "Go to Notes",
-                onAction: () => Router.go("notes"),
-            }));
-        } else {
-            const list = h("div", { className: "card" });
-            this._starredRows(stars).slice(0, 5).forEach(row => list.appendChild(row));
-            sections.push(list);
-        }
-
-        mount(body, statRow, ...sections);
+        mount(body, ...parts);
     },
 
-    // Mixed starred preview for the dashboard — classes first (the widest
-    // container), then subjects, then notes. Routing mirrors the Notes tab
-    // (see NotesPage._starGroups); a starred note opens its class's notes
-    // list, where it sits alongside its siblings.
-    _starredRows(stars) {
-        const row = (icon, title, subtitle, onClick) => h("div", {
-            className: "card-row", onClick,
-        }, [
-            h("span", { className: "material-symbols-rounded home-star-icon" }, icon),
-            h("div", { className: "card-row-text" }, [
-                h("div", { className: "card-row-title" }, title),
-                h("div", { className: "card-row-sub" }, subtitle || ""),
+    // ---- Hero ----
+    _hero(item, schools) {
+        if (item) {
+            return this._heroCard({
+                eyebrow: `Starred ${item.tag.toLowerCase()}`, title: item.title, sub: item.subtitle,
+                art: item.art, label: "Open", onClick: item.go,
+            });
+        }
+        if (schools && schools.length) {
+            const s = schools[0];
+            return this._heroCard({
+                eyebrow: "Your school", title: s.name, sub: `You're a ${String(s.role || "member").toLowerCase()} here`,
+                art: "school", label: "Open school", onClick: () => Router.go(`schools/${s.id}`),
+            });
+        }
+        return this._heroCard({
+            eyebrow: "Get started", title: "Join your school",
+            sub: "Use the code your teacher shared, or create a school if you teach.",
+            art: "school", label: "Go to Schools", onClick: () => Router.go("schools"),
+        });
+    },
+
+    _heroCard({ eyebrow, title, sub, art, label, onClick }) {
+        return h("div", { className: "home-hero", onClick }, [
+            h("span", { className: "material-symbols-rounded home-hero-art", "aria-hidden": "true" }, art),
+            h("div", { className: "home-hero-eyebrow" }, eyebrow),
+            h("div", { className: "home-hero-title" }, title),
+            sub ? h("div", { className: "home-hero-sub" }, sub) : null,
+            h("button", { className: "home-hero-btn", type: "button" }, [
+                h("span", {}, label),
+                h("span", { className: "material-symbols-rounded" }, "arrow_forward"),
             ]),
         ]);
-
-        const classRows = (stars.classes || []).map(x => row(
-            "school",
-            `${x.class_name}${x.section ? ` ${x.section}` : ""}`,
-            x.school_name || "",
-            () => Router.go(`notes/school/${x.school_id}/class/${encodeURIComponent(x.class_name)}/${encodeURIComponent(x.section)}`),
-        ));
-
-        const subjectRows = (stars.subjects || []).map(x => row(
-            "auto_stories",
-            x.name,
-            [x.school_name, `${x.class_name} ${x.section}`].filter(Boolean).join(" • "),
-            () => Router.go(`notes/subject/${x.school_id}/${encodeURIComponent(x.class_name)}/${encodeURIComponent(x.section)}/${x.id}/${encodeURIComponent(x.name)}`),
-        ));
-
-        const noteRows = (stars.notes || []).map(x => row(
-            "picture_as_pdf",
-            x.name,
-            [x.school_name, `${x.class_name} ${x.section}`].filter(Boolean).join(" • "),
-            () => Router.go(`notes/school/${x.school_id}/class/${encodeURIComponent(x.class_name)}/${encodeURIComponent(x.section)}`),
-        ));
-
-        return [...classRows, ...subjectRows, ...noteRows];
     },
 
-    _quickAction(icon, label, onClick) {
-        return h("button", { className: "quick-action", onClick }, [
-            h("span", { className: "material-symbols-rounded" }, icon),
-            h("span", {}, label),
+    // ---- Storage glance (full meter lives on Profile) ----
+    _storageGlance(info) {
+        const pct = Math.max(0, Math.min(100, info.percent_used || 0));
+        const level = info.remaining_bytes <= 0 ? "full" : pct >= 90 ? "critical" : pct >= 70 ? "warn" : "ok";
+        const shown = info.used_bytes > 0 ? Math.max(pct, 2) : 0;
+
+        return h("button", {
+            className: `home-storage home-storage-${level}`, type: "button", onClick: () => Router.go("profile"),
+        }, [
+            h("span", { className: "home-storage-icon material-symbols-rounded" }, level === "ok" ? "cloud" : level === "warn" ? "cloud_queue" : "warning"),
+            h("div", { className: "home-storage-text" }, [
+                h("div", { className: "home-storage-top" }, [
+                    h("strong", {}, level === "full" ? "Storage full" : level === "critical" ? "Almost full" : "Storage"),
+                    h("span", {}, `${formatBytes(info.used_bytes)} of ${formatBytes(info.quota_bytes)}`),
+                ]),
+                h("div", { className: "home-storage-bar" }, [h("span", { style: `width:${shown}%` })]),
+            ]),
+            h("span", { className: "material-symbols-rounded home-chev" }, "chevron_right"),
         ]);
     },
 
-    _stat(num, label) {
-        return h("div", { className: "stat-card" }, [
-            h("div", { className: "stat-num" }, String(num)),
-            h("div", { className: "stat-label" }, label),
+    _sectionHead(title, showLink, onLink) {
+        return h("div", { className: "home-section-head" }, [
+            h("h2", {}, title),
+            showLink ? h("button", { className: "home-link", type: "button", onClick: onLink }, "See all") : null,
+        ]);
+    },
+
+    // ---- Starred items (shared by the hero and the list) ----
+    // Routing mirrors the Notes tab (see NotesPage._starGroups); a starred
+    // note opens its class's notes list, where it sits next to its siblings.
+    _starItems(stars) {
+        const where = x => [x.school_name, `${x.class_name} ${x.section}`.trim()].filter(Boolean).join(" • ");
+
+        const classes = (stars.classes || []).map(x => ({
+            kind: "class", tag: "Class", icon: "school", art: "school",
+            title: `${x.class_name}${x.section ? ` ${x.section}` : ""}`, subtitle: x.school_name || "",
+            go: () => Router.go(`notes/school/${x.school_id}/class/${encodeURIComponent(x.class_name)}/${encodeURIComponent(x.section)}`),
+        }));
+
+        const subjects = (stars.subjects || []).map(x => ({
+            kind: "subject", tag: "Subject", icon: "auto_stories", art: "auto_stories",
+            title: x.name, subtitle: where(x),
+            go: () => Router.go(`notes/subject/${x.school_id}/${encodeURIComponent(x.class_name)}/${encodeURIComponent(x.section)}/${x.id}/${encodeURIComponent(x.name)}`),
+        }));
+
+        const notes = (stars.notes || []).map(x => ({
+            kind: "note", tag: "Note", icon: "picture_as_pdf", art: "description",
+            title: x.name, subtitle: where(x),
+            go: () => Router.go(`notes/school/${x.school_id}/class/${encodeURIComponent(x.class_name)}/${encodeURIComponent(x.section)}`),
+        }));
+
+        return [...classes, ...subjects, ...notes];
+    },
+
+    _starRow(item) {
+        return h("div", { className: "home-row", onClick: item.go }, [
+            h("span", { className: `home-type home-type-${item.kind} material-symbols-rounded` }, item.icon),
+            h("div", { className: "home-row-text" }, [
+                h("div", { className: "home-row-title" }, item.title),
+                h("div", { className: "home-row-sub" }, item.subtitle),
+            ]),
+            h("span", { className: "home-tag" }, item.tag),
         ]);
     },
 };

@@ -650,24 +650,27 @@ const NotesPage = {
             return;
         }
 
-        const blocks = groups.map(group => h("div", { className: "star-group" }, [
-            h("div", { className: "section-label" }, [
-                group.label,
-                h("span", { className: "section-label-count" }, String(group.items.length)),
-            ]),
-            h("div", { className: "star-group-list" }, group.items.map(item => {
-                const row = h("div", {
-                    className: "card-row starred-row",
-                    onClick: () => item.open(),
-                }, [
-                    h("span", { className: "material-symbols-rounded starred-row-icon" }, group.icon),
-                    h("div", { className: "card-row-text" }, [
-                        h("div", { className: "card-row-title" }, item.title),
-                        item.subtitle ? h("div", { className: "card-row-sub" }, item.subtitle) : null,
+        const blocks = groups.map(group => {
+            const countEl = h("span", { className: "nt-count" }, String(group.items.length));
+            const list = h("div", { className: "nt-list" });
+            const block = h("section", { className: "nt-group" }, [
+                h("div", { className: "nt-group-head" }, [
+                    h("h2", {}, group.label),
+                    countEl,
+                ]),
+                list,
+            ]);
+
+            group.items.forEach(item => {
+                const row = h("div", { className: "nt-row", onClick: () => item.open() }, [
+                    h("span", { className: `nt-type nt-${group.kind} material-symbols-rounded` }, group.icon),
+                    h("div", { className: "nt-text" }, [
+                        h("div", { className: "nt-title" }, item.title),
+                        item.subtitle ? h("div", { className: "nt-sub" }, item.subtitle) : null,
+                        group.kind === "note" && item.status
+                            ? h("span", { className: `nt-status ${item.status === "Finished" ? "is-done" : "is-progress"}` }, item.status === "Finished" ? "Completed" : "In progress")
+                            : null,
                     ]),
-                    group.kind === "note" && item.status
-                        ? h("span", { className: `badge ${item.status === "Finished" ? "badge-success" : "badge-warning"}` }, item.status === "Finished" ? "Completed" : "In progress")
-                        : null,
                 ]);
                 // Unstar in place: the row disappears the instant you tap
                 // the star (no waiting on the network). If the unstar
@@ -676,11 +679,17 @@ const NotesPage = {
                 // server rather than try to splice it back in by hand.
                 row.appendChild(this._starButton(group.kind, item.id, true, (starredNow, meta) => {
                     if (meta?.reverted) { reload(); return; }
-                    if (!starredNow) row.remove();
+                    if (starredNow) return;
+                    row.remove();
+                    // Keep the heading honest: update the count, and drop
+                    // the whole group once its last item is unstarred.
+                    const left = list.children.length;
+                    if (left === 0) block.remove(); else countEl.textContent = String(left);
                 }));
-                return row;
-            })),
-        ]));
+                list.appendChild(row);
+            });
+            return block;
+        });
 
         mount(container, header,
             h("p", { className: "crumb" }, "Your starred classes, subjects and notes"),

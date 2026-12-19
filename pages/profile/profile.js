@@ -38,7 +38,8 @@ const ProfilePage = {
             h("div", {}, [h("span", {}, "Contact number"), h("strong", {}, user.teacher_profile.contact_number || "—")]),
             h("div", {}, [h("span", {}, "Incharge"), h("strong", {}, user.teacher_profile.incharge || "—")]),
         ]) : null;
-        mount(container, header, hero, accountCard, teacherCard);
+        const storageCard = StorageMeter.card(user);
+        mount(container, header, hero, storageCard, accountCard, teacherCard);
     },
 
     _avatarWithUpload(user) {

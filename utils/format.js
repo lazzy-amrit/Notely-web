@@ -55,6 +55,17 @@ async function copyToClipboard(text) {
     }
 }
 
+// 1536 -> "2 KB", 5242880 -> "5 MB", 39000000 -> "37.2 MB". Used by the storage meter.
+function formatBytes(bytes) {
+    const n = Math.max(Number(bytes) || 0, 0);
+    const trim = x => x.toFixed(1).replace(/\.0$/, "");
+    if (n >= 1024 ** 3) return `${trim(n / 1024 ** 3)} GB`;
+    if (n >= 1024 ** 2) return `${trim(n / 1024 ** 2)} MB`;
+    if (n >= 1024) return `${Math.round(n / 1024)} KB`;
+    return `${Math.round(n)} B`;
+}
+
 window.publicAssetUrl = publicAssetUrl;
 window.initials = initials;
 window.copyToClipboard = copyToClipboard;
+window.formatBytes = formatBytes;

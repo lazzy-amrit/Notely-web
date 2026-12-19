@@ -74,6 +74,15 @@ const SchoolsPage = {
 
     _canManage(role) { return role === "Owner" || role === "Teacher"; },
 
+    // One short line for schools that have no description of their own.
+    _roleHint(role) {
+        return {
+            Owner: "You manage this school",
+            Teacher: "You teach here",
+            Helper: "You help out in class",
+        }[role] || "You're a member";
+    },
+
     // ---------------- LIST ----------------
 
     async _renderList(container) {
@@ -121,14 +130,12 @@ const SchoolsPage = {
                 className: "entity-row", type: "button",
                 onClick: () => Router.go(`schools/${s.id}`),
             }, [
-                h("div", { className: "school-row-avatar" }, [
-                    Avatar(s.name, s.profile_pic, "md"),
-                    h("span", { className: `grid-tile-badge ${s.role === "Owner" ? "badge-owner" : ""}` }, s.role[0]),
-                ]),
+                Avatar(s.name, s.profile_pic, "md"),
                 h("div", { className: "entity-copy" }, [
                     h("strong", {}, s.name),
-                    h("span", {}, s.description || "Tap to open classes"),
+                    h("span", {}, s.description || this._roleHint(s.role)),
                 ]),
+                h("span", { className: `role-chip role-chip-${String(s.role).toLowerCase()}` }, s.role),
                 h("span", { className: "material-symbols-rounded entity-chevron" }, "chevron_right"),
             ])));
         };
@@ -172,7 +179,10 @@ const SchoolsPage = {
         ]);
 
         mount(container, header, exploreBar, results,
-            h("div", { className: "section-label" }, [h("span", {}, "Your schools")]),
+            h("div", { className: "section-label" }, [
+                h("span", {}, "Your schools"),
+                schools.length ? h("span", { className: "section-label-count" }, String(schools.length)) : null,
+            ]),
             listWrap, fab);
     },
 
@@ -477,39 +487,57 @@ const SchoolsPage = {
 
         // School header: back + school icon/name, tapping the identity
         // opens the school information card.
-        const topbar = h("div", { className: "school-topbar" }, [
+        const openInfo = () => this._openSchoolInfoSheet(schoolId, info, classes.length);
+
+        const topbar = h("div", { className: "school-topbar is-plain" }, [
             h("button", { className: "back-btn", type: "button", onClick: () => Router.goBack("schools") },
                 [h("span", { className: "material-symbols-rounded" }, "arrow_back")]),
             h("button", {
-                className: "school-identity", type: "button",
-                onClick: () => this._openSchoolInfoSheet(schoolId, info, classes.length),
-            }, [
-                Avatar(info?.name || "School", info?.profile_pic, "sm"),
-                h("div", { className: "school-identity-text" }, [
-                    h("strong", {}, info?.name || "School"),
-                    h("span", {}, `${classes.length} ${classes.length === 1 ? "class" : "classes"}${role ? ` · ${role}` : ""}`),
-                ]),
-            ]),
-            h("button", {
-                className: "header-action", type: "button", title: "School information",
-                onClick: () => this._openSchoolInfoSheet(schoolId, info, classes.length),
+                className: "header-action", type: "button", title: "School information", onClick: openInfo,
             }, [h("span", { className: "material-symbols-rounded" }, "info")]),
+        ]);
+
+        // Summary card: who this school is, what you are in it, and (for
+        // teachers) the join code with one-tap copy.
+        const heroChips = [
+            role ? h("span", { className: `role-chip role-chip-${String(role).toLowerCase()}` }, role) : null,
+            h("span", { className: "school-chip" }, `${classes.length} ${classes.length === 1 ? "class" : "classes"}`),
+        ];
+        if (canManage && info?.join_code) {
+            heroChips.push(h("button", {
+                className: "school-chip school-chip-code", type: "button", title: "Copy join code",
+                onClick: async (e) => {
+                    e.stopPropagation();
+                    if (await copyToClipboard(info.join_code)) Toast.success("Join code copied");
+                },
+            }, [
+                h("span", {}, info.join_code),
+                h("span", { className: "material-symbols-rounded" }, "content_copy"),
+            ]));
+        }
+        const hero = h("div", { className: "school-hero", onClick: openInfo }, [
+            Avatar(info?.name || "School", info?.profile_pic, "lg"),
+            h("div", { className: "school-hero-copy" }, [
+                h("h2", {}, info?.name || "School"),
+                (info?.description || info?.address) ? h("p", {}, info.description || info.address) : null,
+                h("div", { className: "school-hero-chips" }, heroChips.filter(Boolean)),
+            ]),
         ]);
 
         // CLASSES ONLY at this level — sections live inside a class.
         const list = classes.length
-            ? h("div", { className: "entity-list" }, classes.map(cls => {
+            ? h("div", { className: "class-grid" }, classes.map(cls => {
                 const count = cls.sections?.length || 0;
                 const row = h("button", {
-                    className: "entity-row", type: "button",
+                    className: "class-tile", type: "button",
                     onClick: () => Router.go(`schools/${schoolId}/class/${encodeURIComponent(cls.name)}`),
                 }, [
-                    h("div", { className: "entity-badge is-long", style: `background:${colorFor(String(cls.name))};color:#fff` }, String(cls.name).slice(0, 4)),
-                    h("div", { className: "entity-copy" }, [
-                        h("strong", {}, cls.name),
-                        h("span", {}, `${count} ${count === 1 ? "section" : "sections"}`),
+                    h("div", { className: "class-tile-top" }, [
+                        h("div", { className: "class-tile-badge" }, String(cls.name).slice(0, 4)),
+                        h("span", { className: "material-symbols-rounded class-tile-chev" }, "chevron_right"),
                     ]),
-                    h("span", { className: "material-symbols-rounded entity-chevron" }, "chevron_right"),
+                    h("strong", {}, /^\d+$/.test(String(cls.name)) ? `Class ${cls.name}` : cls.name),
+                    h("span", {}, `${count} ${count === 1 ? "section" : "sections"}`),
                 ]);
 
                 // Press-and-hold a class card — Owner/Teacher only. Same
@@ -554,10 +582,10 @@ const SchoolsPage = {
             onClick: () => this._openClassSetupSheet(schoolId, info?.name || "this school", null, classes.length, false),
         }, [h("span", { className: "material-symbols-rounded" }, "add")]) : null;
 
-        mount(container, topbar,
+        mount(container, topbar, hero,
             h("div", { className: "section-label" }, [
                 h("span", {}, "Classes"),
-                h("span", {}, String(classes.length)),
+                h("span", { className: "section-label-count" }, String(classes.length)),
             ]),
             list,
             canManage && atMax ? h("div", { className: "limit-note warn", style: "margin-top:12px" }, [
@@ -793,7 +821,7 @@ const SchoolsPage = {
                     // Opens this section's subjects directly.
                     onClick: () => Router.go(`schools/${schoolId}/class/${encodeURIComponent(className)}/${encodeURIComponent(sec.section)}/subjects`),
                 }, [
-                    h("div", { className: "entity-badge is-long", style: `background:${colorFor(String(sec.section))};color:#fff` }, String(sec.section).slice(0, 4)),
+                    h("div", { className: "entity-badge is-long" }, String(sec.section).slice(0, 4)),
                     h("div", { className: "entity-copy" }, [
                         h("strong", {}, `${className} ${sec.section}`),
                         h("span", {}, sec.teacher_name
@@ -844,7 +872,7 @@ const SchoolsPage = {
         mount(container, topbar,
             h("div", { className: "section-label" }, [
                 h("span", {}, "Sections"),
-                h("span", {}, String(sections.length)),
+                h("span", { className: "section-label-count" }, String(sections.length)),
             ]),
             list, fab);
     },

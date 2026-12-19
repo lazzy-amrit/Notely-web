@@ -86,3 +86,51 @@
 .note-row .badge { margin-top: 2px; }
 
 .pending-note { opacity: .75; }
+
+/* ---------------- NOTES TAB: starred items, grouped by kind ---------------- */
+
+.nt-group { margin-top: 22px; }
+.nt-group-head { display: flex; align-items: center; gap: 8px; margin: 0 2px 10px; }
+.nt-group-head h2 { font-size: 1.02rem; font-weight: 800; letter-spacing: -.01em; }
+.nt-count {
+    padding: 1px 8px; border-radius: 999px;
+    background: var(--primary-soft); color: var(--primary);
+    font-size: .72rem; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+
+.nt-list { background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-sm); overflow: hidden; }
+.nt-row { display: flex; align-items: center; gap: 12px; padding: 12px 6px 12px 14px; cursor: pointer; }
+.nt-row + .nt-row { border-top: 1px solid var(--border); }
+.nt-row:active { background: var(--surface-alt); }
+.nt-text { flex: 1; min-width: 0; }
+.nt-title { font-size: .95rem; font-weight: 700; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.nt-sub { margin-top: 2px; font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.nt-type { width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0; display: grid; place-items: center; font-size: 20px; }
+.nt-class   { background: var(--kind-class-bg);   color: var(--kind-class-fg); }
+.nt-subject { background: var(--kind-subject-bg); color: var(--kind-subject-fg); }
+.nt-note    { background: var(--kind-note-bg);    color: var(--kind-note-fg); }
+.nt-space   { background: var(--kind-space-bg);   color: var(--kind-space-fg); }
+.nt-folder  { background: var(--kind-folder-bg);  color: var(--kind-folder-fg); }
+
+/* Status: a small dot + word instead of a loud filled badge */
+.nt-status, .note-row .badge {
+    display: inline-flex; align-items: center; gap: 5px; width: fit-content;
+    margin-top: 5px; padding: 0; background: none;
+    font-size: .72rem; font-weight: 700;
+}
+.nt-status::before, .note-row .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.nt-status.is-done, .note-row .badge-success { color: var(--success); }
+.nt-status.is-progress, .note-row .badge-warning { color: var(--warning-text); }
+
+/* Star: a plain amber star, no white bubble */
+.nt-row .star-btn, .note-row .star-btn {
+    width: 40px; height: 40px; flex-shrink: 0; border: 0; background: none; box-shadow: none;
+    display: grid; place-items: center;
+}
+.nt-row .star-btn:active, .note-row .star-btn:active { background: var(--surface-alt); }
+
+/* The same look for notes inside a class or subject */
+.note-row { border-radius: 20px; padding: 12px 6px 12px 14px; }
+.note-row-icon { width: 38px; height: 38px; border-radius: 12px; background: var(--kind-note-bg); }
+.note-row-icon .material-symbols-rounded { font-size: 20px; color: var(--kind-note-fg); }
