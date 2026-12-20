@@ -2,10 +2,12 @@
     "id": "/app.html",
     "name": "Notely",
     "short_name": "Notely",
-    "version": "0.0.7",
-    "description": "Class notes, subjects and chapters, organized by school — share PDFs, track progress and star what matters.",
+    "version": "0.0.8",
+    "description": "Notely (Notely Edu): a free notes app for schools. Class notes and PDFs organized by school, class and subject, with chapter progress, starred notes and free storage.",
     "lang": "en",
-    "categories": ["education"],
+    "categories": [
+        "education"
+    ],
     "start_url": "app.html",
     "scope": ".",
     "display": "standalone",
@@ -35,6 +37,57 @@
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Notes",
+            "short_name": "Notes",
+            "url": "app.html#/notes",
+            "icons": [
+                {
+                    "src": "assets/images/icon-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        },
+        {
+            "name": "Spaces",
+            "short_name": "Spaces",
+            "url": "app.html#/spaces",
+            "icons": [
+                {
+                    "src": "assets/images/icon-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        },
+        {
+            "name": "Schools",
+            "short_name": "Schools",
+            "url": "app.html#/schools",
+            "icons": [
+                {
+                    "src": "assets/images/icon-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        }
+    ],
+    "screenshots": [
+        {
+            "src": "assets/images/shots/app-home.webp",
+            "sizes": "540x1080",
+            "type": "image/webp",
+            "form_factor": "narrow",
+            "label": "Home dashboard"
+        },
+        {
+            "src": "assets/images/shots/app-notes.webp",
+            "sizes": "540x1080",
+            "type": "image/webp",
+            "form_factor": "narrow",
+            "label": "Starred notes"
         }
     ]
 }

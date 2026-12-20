@@ -1,199 +1,492 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-
-<title>Notely — Class notes and PDFs, organized for schools</title>
-<meta name="description" content="Notely keeps a school's classes, subjects and notes in one place. Teachers share notes and PDFs by subject, chapters track what's done, and students find any note instantly. Free to get started.">
+<title>Notely: Free School Notes App for Classes, Subjects &amp; PDFs</title>
+<meta name="description" content="Notely (Notely Edu) is a free school notes app. Teachers share class notes and PDFs by subject, students find them fast, and every account gets free storage.">
 <link rel="canonical" href="https://notely-edu.pages.dev/">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="format-detection" content="telephone=no">
 
-<!-- Open Graph / social preview -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Notely">
-<meta property="og:locale" content="en_US">
-<meta property="og:title" content="Notely — Class notes and PDFs, organized for schools">
-<meta property="og:description" content="Class notes, subject PDFs and chapter progress, organized by school, class and subject. Built for teachers and students.">
-<meta property="og:image" content="https://notely-edu.pages.dev/assets/images/logo-512.png">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="Notely logo">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Notely: Free School Notes App for Classes, Subjects &amp; PDFs">
+<meta property="og:description" content="Notely (Notely Edu) is a free school notes app. Teachers share class notes and PDFs by subject, students find them fast, and every account gets free storage.">
 <meta property="og:url" content="https://notely-edu.pages.dev/">
+<meta property="og:image" content="https://notely-edu.pages.dev/assets/images/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Notely: every class note, finally in one place">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Notely — Class notes and PDFs, organized for schools">
-<meta name="twitter:description" content="Class notes, subject PDFs and chapter progress, organized by school, class and subject.">
-<meta name="twitter:image" content="https://notely-edu.pages.dev/assets/images/logo-512.png">
-<meta name="twitter:image:alt" content="Notely logo">
+<meta name="twitter:title" content="Notely: Free School Notes App for Classes, Subjects &amp; PDFs">
+<meta name="twitter:description" content="Notely (Notely Edu) is a free school notes app. Teachers share class notes and PDFs by subject, students find them fast, and every account gets free storage.">
+<meta name="twitter:image" content="https://notely-edu.pages.dev/assets/images/og-image.jpg">
+<meta name="twitter:image:alt" content="Notely: every class note, finally in one place">
 
-<link rel="icon" type="image/png" href="assets/images/logo.png">
-<link rel="apple-touch-icon" href="assets/images/logo.png">
-<link rel="manifest" href="manifest.json">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/images/favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/images/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#7B61FF">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101017">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E0E14">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0..1,0">
-
-<link rel="stylesheet" href="landing.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0,0&amp;icon_names=account_tree,add,arrow_forward,check_circle,chevron_right,cloud,dark_mode,devices,fact_check,folder_shared,groups,key,menu_book,school,star,upload_file&amp;display=block">
+<script>
+// Already signed in? Go straight to the app before anything paints.
+// (Search engines have no session, so they always see the full page.)
+(function () {
+    try {
+        if (localStorage.getItem("notely_access_token") || localStorage.getItem("notely_token")) location.replace("app.html");
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" as="image" href="/assets/images/shots/app-home.webp" type="image/webp" fetchpriority="high">
+<link rel="stylesheet" href="/landing.css">
+<script src="/services/theme.js"></script>
 
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Notely",
-  "applicationCategory": "EducationalApplication",
-  "operatingSystem": "Web",
-  "softwareVersion": "1.6",
-  "description": "Notely keeps a school's classes, subjects, chapters and notes in one place for teachers and students.",
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://notely-edu.pages.dev/#organization",
+      "name": "Notely",
+      "alternateName": [
+        "Notely Edu",
+        "Notely Education"
+      ],
+      "url": "https://notely-edu.pages.dev/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://notely-edu.pages.dev/assets/images/icon-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "email": "notely.team@gmail.com",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "email": "notely.team@gmail.com",
+        "availableLanguage": [
+          "English"
+        ]
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://notely-edu.pages.dev/#website",
+      "url": "https://notely-edu.pages.dev/",
+      "name": "Notely",
+      "alternateName": "Notely Edu",
+      "inLanguage": "en-IN",
+      "publisher": {
+        "@id": "https://notely-edu.pages.dev/#organization"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://notely-edu.pages.dev/#app",
+      "name": "Notely",
+      "alternateName": "Notely Edu",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Any (web browser, installable on phones and desktops)",
+      "softwareVersion": "1.6",
+      "url": "https://notely-edu.pages.dev/",
+      "image": "https://notely-edu.pages.dev/assets/images/og-image.jpg",
+      "inLanguage": "en-IN",
+      "description": "A free notes app for schools: classes, sections, subjects, chapters and PDF notes in one place, with free storage for every account.",
+      "featureList": [
+        "Notes and PDFs organized by school, class and subject",
+        "Chapter progress tracking",
+        "Starred classes, subjects and notes",
+        "Student spaces for personal and group files",
+        "100 MB free storage per account",
+        "Dark mode and installable web app"
+      ],
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "INR"
+      },
+      "publisher": {
+        "@id": "https://notely-edu.pages.dev/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://notely-edu.pages.dev/#webpage",
+      "url": "https://notely-edu.pages.dev/",
+      "name": "Notely: Free School Notes App",
+      "inLanguage": "en-IN",
+      "isPartOf": {
+        "@id": "https://notely-edu.pages.dev/#website"
+      },
+      "about": {
+        "@id": "https://notely-edu.pages.dev/#app"
+      },
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "https://notely-edu.pages.dev/assets/images/og-image.jpg"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is Notely?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Notely, also known as Notely Edu, is a free notes app for schools. It organizes a school's classes, sections, subjects and chapters so teachers can share notes and PDFs, and students can find them in seconds."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Notely really free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Creating an account is free and every account gets 100 MB of storage. If you need more space you can read how storage works or contact us."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do students join their school?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ask your teacher for the school's join code, create a free Notely account, enter the code, and then join your class section. Joining a section is always something you choose to do."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Who can create a school on Notely?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Teachers. A teacher creates the school and sets up its classes, sections, subjects and chapters. Students join with a code and can't create schools."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What kind of notes can I upload?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "PDF notes, or photos that Notely turns into a clean PDF for you. Notes are filed under the right class, subject and chapter, so they stay easy to find."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How much storage do I get?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Every account gets 100 MB free. Your usage shows in the sidebar on desktop and on your profile on phones. You can delete files to free up space, or contact us if you need more."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Notely work on phones?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Notely is a web app that works in any modern browser on phones, tablets and computers, and you can add it to your home screen like an app. It also has a dark mode."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is my data safe?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "You sign in to your own account, and school content is organized by school, class and role. Read our Privacy Policy for the details of what we store and why."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I contact the Notely team?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Email notely.team@gmail.com or visit the support page."
+          }
+        }
+      ]
+    }
+  ]
 }
 </script>
 </head>
-<body class="auth-check">
-<noscript><style>.site { visibility: visible; }</style></noscript>
-<div class="site">
-
-    <nav class="site-nav">
-        <div class="wrap">
-            <a class="brand" href="#top">
-                <img src="assets/images/logo.png" alt="" width="192" height="192">
-                Notely
-            </a>
-            <div class="nav-actions">
-                <a class="btn btn-ghost" href="auth/login.html">Log in</a>
-                <a class="btn btn-primary" href="auth/register.html">Get started</a>
-            </div>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-nav">
+    <div class="wrap">
+        <a class="brand" href="/" aria-label="Notely home">
+            <img src="/assets/images/icon-96.png" alt="" width="34" height="34">
+            Notely
+        </a>
+        <nav class="nav-links" aria-label="Main">
+            <a href="/#features">Features</a>
+            <a href="/for-students">For students</a>
+            <a href="/for-teachers">For teachers</a>
+            <a href="/for-schools">For schools</a>
+            <a href="/free-notes-storage">Storage</a>
+            <a href="/#faq">FAQ</a>
+        </nav>
+        <div class="nav-actions">
+            <a class="btn btn-ghost" href="/auth/login">Log in</a>
+            <a class="btn btn-primary" href="/auth/register">Get started</a>
         </div>
-    </nav>
-
-    <header class="hero" id="top">
-        <div class="wrap">
+    </div>
+</header>
+<main id="main">
+    <section class="hero" id="top">
+        <div class="wrap hero-grid">
             <div class="hero-copy">
-                <span class="eyebrow">Built for schools</span>
-                <h1>Every class note, <span>finally in one place</span>.</h1>
-                <p class="lede">
-                    Notely organizes every school by class, section and subject — teachers post notes
-                    and PDFs where students can actually find them, and chapters show what's done.
-                </p>
+                <span class="eyebrow"><span class="dot"></span>Notely Edu &middot; built for schools</span>
+                <h1>Every class note, <span class="grad">finally in one place.</span></h1>
+                <p class="lede">Notely is a free school notes app. Teachers share notes and PDFs by class and subject, chapters show what's been covered, and students find everything in seconds, with free storage for every account.</p>
                 <div class="hero-ctas">
-                    <a class="btn btn-primary btn-lg" href="auth/register.html">
-                        <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
-                        Get started free
-                    </a>
-                    <a class="btn btn-ghost btn-lg" href="auth/login.html">I already have an account</a>
+                    <a class="btn btn-primary btn-lg" href="/auth/register"><span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span> Get started free</a>
+                    <a class="btn btn-ghost btn-lg" href="/auth/login">I already have an account</a>
                 </div>
+                <ul class="hero-points">
+                    <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Free to start</li>
+                    <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> 100 MB free storage</li>
+                    <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Phone, tablet &amp; desktop</li>
+                </ul>
             </div>
-            <div class="hero-art" aria-hidden="true">
-                <img src="assets/images/teacher.png" alt="" width="409" height="610">
-                <img src="assets/images/student.png" alt="" width="409" height="610">
+            <div class="hero-art">
+                <div class="phone phone-a"><img src="/assets/images/shots/app-home.webp" width="540" height="1080" alt="Notely home screen with quick actions, a starred note, school list and storage meter" fetchpriority="high"></div>
+                <div class="phone phone-b"><img src="/assets/images/shots/app-notes.webp" width="540" height="1080" alt="Notely notes screen listing starred classes, subjects and notes with completion status"></div>
             </div>
-        </div>
-    </header>
-
-    <section class="stats">
-        <div class="wrap">
-            <div class="stat"><b>Schools</b><span>Organized by class &amp; section</span></div>
-            <div class="stat"><b>Subjects</b><span>Notes filed where they belong</span></div>
-            <div class="stat"><b>Chapters</b><span>Progress you can see</span></div>
         </div>
     </section>
 
-    <section class="section">
+    <section class="strip" aria-label="What Notely gives you">
+        <div class="wrap">
+            <div class="strip-item"><span class="material-symbols-rounded" aria-hidden="true">school</span><div><b>Real school structure</b><span>Classes, sections, subjects</span></div></div>
+            <div class="strip-item"><span class="material-symbols-rounded" aria-hidden="true">menu_book</span><div><b>PDF notes</b><span>Filed where they belong</span></div></div>
+            <div class="strip-item"><span class="material-symbols-rounded" aria-hidden="true">fact_check</span><div><b>Chapter progress</b><span>See what's covered</span></div></div>
+            <div class="strip-item"><span class="material-symbols-rounded" aria-hidden="true">cloud</span><div><b>Free storage</b><span>100 MB per account</span></div></div>
+        </div>
+    </section>
+
+    <section class="section" id="how-it-works" aria-labelledby="how-title">
         <div class="wrap">
             <div class="section-head">
-                <h2>Everything a class needs, nothing it doesn't</h2>
-                <p>No more scattered PDFs across five different apps.</p>
+                <span class="eyebrow">How it works</span>
+                <h2 id="how-title">From scattered files to one organized school in three steps</h2>
+                <p>No more notes lost in group chats, photo galleries and five different apps.</p>
             </div>
-            <div class="feature-grid">
-                <div class="feature-card">
-                    <div class="feature-icon"><span class="material-symbols-rounded" aria-hidden="true">menu_book</span></div>
-                    <h3>Notes, organized by subject</h3>
-                    <p>Photos or files become clean, readable PDFs, filed under the right class and subject automatically.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon"><span class="material-symbols-rounded" aria-hidden="true">fact_check</span></div>
+            <div class="steps">
+                <div class="step"><h3>Create or join a school</h3><p>Teachers create the school and its classes. Students join with a code from their teacher and pick their class section.</p></div>
+                <div class="step"><h3>Share notes by subject</h3><p>Upload PDFs, or turn photos into a clean PDF, and file them under the right class, subject and chapter.</p></div>
+                <div class="step"><h3>Find, star and track</h3><p>Students open the right note in seconds, star what they need again and see which chapters are done.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section section-alt" id="features" aria-labelledby="features-title">
+        <div class="wrap">
+            <div class="section-head">
+                <span class="eyebrow">Features</span>
+                <h2 id="features-title">Everything a class needs, nothing it doesn't</h2>
+                <p>Built around how a school really works: school, class, section, subject, chapter, note.</p>
+            </div>
+            <div class="bento">
+                <article class="bento-card has-shot b-wide tint">
+                    <div class="bento-copy">
+                        <div class="bento-icon"><span class="material-symbols-rounded" aria-hidden="true">menu_book</span></div>
+                        <h3>Notes filed by class and subject</h3>
+                        <p>Every class has its sections, every section its subjects, every subject its chapters. Notes land exactly where students expect them.</p>
+                    </div>
+                    <div class="bento-shot"><div class="phone"><img src="/assets/images/shots/app-school.webp" width="540" height="1080" loading="lazy" decoding="async" alt="A school in Notely showing its classes as a grid, with the join code for teachers"></div></div>
+                </article>
+                <article class="bento-card b-narrow">
+                    <div class="bento-icon teal"><span class="material-symbols-rounded" aria-hidden="true">fact_check</span></div>
                     <h3>Chapters with real progress</h3>
-                    <p>Every subject is broken into chapters, each marked complete or in progress — so everyone knows exactly where the class is.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon"><span class="material-symbols-rounded" aria-hidden="true">school</span></div>
-                    <h3>Real school structure</h3>
-                    <p>Schools, classes and subjects mirror how a school actually works, so nothing needs to be reinvented.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon"><span class="material-symbols-rounded" aria-hidden="true">star</span></div>
+                    <p>Mark each chapter complete or in progress so the whole class knows where you are.</p>
+                </article>
+                <article class="bento-card b-third">
+                    <div class="bento-icon amber"><span class="material-symbols-rounded" aria-hidden="true">star</span></div>
                     <h3>Star what matters</h3>
-                    <p>Pin classes, subjects and notes for instant access later — no more digging through folders.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon"><span class="material-symbols-rounded" aria-hidden="true">devices</span></div>
-                    <h3>Works everywhere</h3>
-                    <p>Phone, tablet, or a full-size desktop — the same account, kept in sync.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon"><span class="material-symbols-rounded" aria-hidden="true">bolt</span></div>
-                    <h3>Free to get started</h3>
-                    <p>Create your school or join one in a couple of minutes — no setup required.</p>
-                </div>
+                    <p>Pin classes, subjects and notes for one-tap access, right from your home screen.</p>
+                </article>
+                <article class="bento-card b-third">
+                    <div class="bento-icon blue"><span class="material-symbols-rounded" aria-hidden="true">folder_shared</span></div>
+                    <h3>Student Spaces</h3>
+                    <p>Your own spaces for revision or study groups, with folders and files you control.</p>
+                </article>
+                <article class="bento-card b-third">
+                    <div class="bento-icon coral"><span class="material-symbols-rounded" aria-hidden="true">cloud</span></div>
+                    <h3>Free storage, always visible</h3>
+                    <p>100 MB for every account, with a Drive-style meter so you always know what's left.</p>
+                </article>
+                <article class="bento-card b-half">
+                    <div class="bento-icon"><span class="material-symbols-rounded" aria-hidden="true">devices</span></div>
+                    <h3>Works like an app, everywhere</h3>
+                    <p>Phone, tablet or computer: one account, always in sync. Add it to your home screen and it opens like a native app.</p>
+                </article>
+                <article class="bento-card b-half">
+                    <div class="bento-icon teal"><span class="material-symbols-rounded" aria-hidden="true">dark_mode</span></div>
+                    <h3>Easy on the eyes</h3>
+                    <p>A clean light theme and a proper dark mode for late-night revision. It follows your device automatically.</p>
+                </article>
             </div>
         </div>
     </section>
 
-    <section class="section">
+    <section class="section" aria-labelledby="aud-title">
         <div class="wrap">
             <div class="section-head">
-                <h2>Built for both sides of the classroom</h2>
+                <span class="eyebrow">Who it's for</span>
+                <h2 id="aud-title">Built for both sides of the classroom, and the school itself</h2>
             </div>
-            <div class="audience-grid">
-                <div class="audience-card">
-                    <img src="assets/images/teacher.png" alt="A teacher reviewing class notes on a tablet" width="409" height="610" loading="lazy" decoding="async">
-                    <h3>For teachers</h3>
-                    <p>Share notes once, with the class they're meant for.</p>
-                    <ul>
-                        <li>Post notes and PDFs straight to a subject</li>
-                        <li>Track chapter progress for the whole class</li>
-                        <li>Keep every subject's materials organized</li>
-                    </ul>
-                </div>
-                <div class="audience-card">
-                    <img src="assets/images/student.png" alt="A student studying from notes on a phone" width="409" height="610" loading="lazy" decoding="async">
+            <div class="audience">
+                <article class="aud-card">
+                    <div class="aud-art"><img src="/assets/images/student.png" width="409" height="610" loading="lazy" decoding="async" alt="A student with a backpack holding notebooks"></div>
                     <h3>For students</h3>
                     <p>Stop hunting through apps for the one PDF you need.</p>
                     <ul>
-                        <li>Find notes by class and subject, instantly</li>
-                        <li>Star the ones you'll need again</li>
-                        <li>See which chapters are already covered</li>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span>Find notes by class and subject, instantly</li>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span>Star what you'll need again</li>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span>See which chapters are covered</li>
                     </ul>
+                    <a class="aud-link" href="/for-students">See how students use Notely <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
+                </article>
+                <article class="aud-card">
+                    <div class="aud-art"><img src="/assets/images/teacher.png" width="409" height="610" loading="lazy" decoding="async" alt="A teacher pointing at a board while holding a book"></div>
+                    <h3>For teachers</h3>
+                    <p>Share notes once, with the class they're meant for.</p>
+                    <ul>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span>Post notes and PDFs straight to a subject</li>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span>Track chapter progress for the class</li>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span>Keep every subject's material organized</li>
+                    </ul>
+                    <a class="aud-link" href="/for-teachers">See how teachers use Notely <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
+                </article>
+                <article class="aud-card">
+                    <div class="aud-art"><span class="material-symbols-rounded" aria-hidden="true">school</span></div>
+                    <h3>For schools</h3>
+                    <p>A shared notes workspace that mirrors how your school works.</p>
+                    <ul>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span>School, class, section and subject structure</li>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span>Roles for owners, teachers and helpers</li>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span>Students join with a simple code</li>
+                    </ul>
+                    <a class="aud-link" href="/for-schools">See Notely for schools <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" style="padding-top:0" aria-labelledby="storage-title">
+        <div class="wrap">
+            <div class="storage-panel">
+                <div>
+                    <span class="eyebrow"><span class="dot"></span>Free notes storage</span>
+                    <h2 id="storage-title">100 MB of free storage for every account</h2>
+                    <p>Keep your school notes, PDFs and study files in one place. No credit card, no trial that expires.</p>
+                    <ul>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span>See used and remaining space at any time</li>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span>Free up space by deleting files you don't need</li>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span>Need more? Just contact us</li>
+                    </ul>
+                    <a class="btn btn-light" href="/free-notes-storage">How storage works</a>
+                </div>
+                <div class="meter-mock" aria-hidden="true">
+                    <div class="meter-mock-head"><div><span class="material-symbols-rounded" aria-hidden="true">cloud</span>Storage</div><span class="meter-mock-pill">Plenty of space</span></div>
+                    <div class="meter-mock-usage">23.4 MB<span>of 100 MB used</span></div>
+                    <div class="meter-mock-bar"><i></i></div>
+                    <div class="meter-mock-stats"><div><b>76.6 MB</b><span>Free</span></div><div><b>9</b><span>Files</span></div><div><b>23%</b><span>Used</span></div></div>
                 </div>
             </div>
         </div>
     </section>
 
-    <section class="cta-band">
-        <h2>Ready to get your class organized?</h2>
-        <p>It takes a couple of minutes to set up.</p>
-        <a class="btn btn-ghost btn-lg" href="auth/register.html">Create your free account</a>
+    <section class="section section-alt" id="faq" aria-labelledby="faq-title">
+        <div class="wrap">
+            <div class="section-head">
+                <span class="eyebrow">FAQ</span>
+                <h2 id="faq-title">Questions, answered</h2>
+                <p>Everything people ask before they get started with Notely.</p>
+            </div>
+            <div class="faq">
+        <details>
+            <summary><span>What is Notely?</span><span class="material-symbols-rounded" aria-hidden="true">add</span></summary>
+            <div class="answer"><p>Notely, also known as Notely Edu, is a free notes app for schools. It organizes a school's classes, sections, subjects and chapters so teachers can share notes and PDFs, and students can find them in seconds.</p></div>
+        </details>
+        <details>
+            <summary><span>Is Notely really free?</span><span class="material-symbols-rounded" aria-hidden="true">add</span></summary>
+            <div class="answer"><p>Yes. Creating an account is free and every account gets 100 MB of storage. If you need more space you can <a href="/free-notes-storage">read how storage works</a> or contact us.</p></div>
+        </details>
+        <details>
+            <summary><span>How do students join their school?</span><span class="material-symbols-rounded" aria-hidden="true">add</span></summary>
+            <div class="answer"><p>Ask your teacher for the school's join code, create a free Notely account, enter the code, and then join your class section. Joining a section is always something you choose to do.</p></div>
+        </details>
+        <details>
+            <summary><span>Who can create a school on Notely?</span><span class="material-symbols-rounded" aria-hidden="true">add</span></summary>
+            <div class="answer"><p>Teachers. A teacher creates the school and sets up its classes, sections, subjects and chapters. Students join with a code and can't create schools.</p></div>
+        </details>
+        <details>
+            <summary><span>What kind of notes can I upload?</span><span class="material-symbols-rounded" aria-hidden="true">add</span></summary>
+            <div class="answer"><p>PDF notes, or photos that Notely turns into a clean PDF for you. Notes are filed under the right class, subject and chapter, so they stay easy to find.</p></div>
+        </details>
+        <details>
+            <summary><span>How much storage do I get?</span><span class="material-symbols-rounded" aria-hidden="true">add</span></summary>
+            <div class="answer"><p>Every account gets 100 MB free. Your usage shows in the sidebar on desktop and on your profile on phones. You can delete files to free up space, or contact us if you need more.</p></div>
+        </details>
+        <details>
+            <summary><span>Does Notely work on phones?</span><span class="material-symbols-rounded" aria-hidden="true">add</span></summary>
+            <div class="answer"><p>Yes. Notely is a web app that works in any modern browser on phones, tablets and computers, and you can add it to your home screen like an app. It also has a dark mode.</p></div>
+        </details>
+        <details>
+            <summary><span>Is my data safe?</span><span class="material-symbols-rounded" aria-hidden="true">add</span></summary>
+            <div class="answer"><p>You sign in to your own account, and school content is organized by school, class and role. Read our <a href="/privacy">Privacy Policy</a> for the details of what we store and why.</p></div>
+        </details>
+        <details>
+            <summary><span>How do I contact the Notely team?</span><span class="material-symbols-rounded" aria-hidden="true">add</span></summary>
+            <div class="answer"><p>Email <a href="mailto:notely.team@gmail.com">notely.team@gmail.com</a> or visit the <a href="/support">support page</a>.</p></div>
+        </details>
+    </div>
+        </div>
     </section>
 
-    <footer class="site-footer">
-        <div class="wrap">
-            <div class="footer-copy">&copy; <span id="year"></span> Notely. All rights reserved.</div>
-            <div class="footer-links">
-                <a href="policy.html?doc=about">About</a>
-                <a href="policy.html?doc=terms">Terms</a>
-                <a href="policy.html?doc=privacy">Privacy</a>
-                <a href="auth/login.html">Log in</a>
+    <section class="wrap" aria-labelledby="cta-title">
+    <div class="cta-band">
+        <h2 id="cta-title">Ready to get your class organized?</h2>
+        <p>Create a free account in a couple of minutes.</p>
+        <a class="btn btn-light btn-lg" href="/auth/register">Create your free account</a>
+    </div>
+</section>
+</main>
+<footer class="site-footer">
+    <div class="wrap">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a class="brand" href="/" aria-label="Notely home"><img src="/assets/images/icon-96.png" alt="" width="34" height="34">Notely</a>
+                <p>Notely (Notely Edu) is a free notes app that keeps a school's classes, subjects and notes in one place.</p>
+            </div>
+            <div class="footer-col">
+                <h2>Product</h2>
+                <ul><li><a href="/#features">Features</a></li><li><a href="/#how-it-works">How it works</a></li><li><a href="/free-notes-storage">Free storage</a></li><li><a href="/#faq">FAQ</a></li></ul>
+            </div>
+            <div class="footer-col">
+                <h2>Who it's for</h2>
+                <ul><li><a href="/for-students">Students</a></li><li><a href="/for-teachers">Teachers</a></li><li><a href="/for-schools">Schools</a></li></ul>
+            </div>
+            <div class="footer-col">
+                <h2>Company</h2>
+                <ul><li><a href="/about">About Notely</a></li><li><a href="/support">Support</a></li><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/rules">Community rules</a></li></ul>
             </div>
         </div>
-    </footer>
-
-</div>
-
-<script>document.getElementById("year").textContent = new Date().getFullYear();</script>
-<script defer src="api/config.js"></script>
-<script defer src="services/session.js"></script>
-<script defer src="landing.js"></script>
+        <div class="footer-base">
+            <span>&copy; <span id="year">2026</span> Notely. All rights reserved.</span>
+            <a href="mailto:notely.team@gmail.com">notely.team@gmail.com</a>
+        </div>
+    </div>
+</footer>
+<script defer src="/landing.js"></script>
 </body>
 </html>

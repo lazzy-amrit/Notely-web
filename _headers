@@ -1,0 +1,30 @@
+# Cloudflare Pages response headers (this file is read by the host, not the browser).
+# Docs: https://developers.cloudflare.com/pages/configuration/headers/
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+
+# The service worker must never be served from a stale HTTP cache, or an
+# update could take a day to reach anyone.
+/sw.js
+  Cache-Control: no-cache
+
+# Brand images, screenshots and icons change rarely. Cache for a week and
+# let the browser refresh them quietly in the background for another day.
+/assets/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/favicon.ico
+  Cache-Control: public, max-age=604800
+
+/manifest.json
+  Cache-Control: public, max-age=86400
+
+/robots.txt
+  Cache-Control: public, max-age=3600
+
+/sitemap.xml
+  Cache-Control: public, max-age=3600

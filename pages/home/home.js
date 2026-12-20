@@ -1,8 +1,9 @@
 // ------------------------------------------------------------------
 // pages/home/home.js — dashboard
 // ------------------------------------------------------------------
-// Top to bottom: top bar -> greeting -> one hero card (the most useful
-// next step) -> storage glance -> your schools -> more starred items.
+// Top to bottom: top bar -> greeting -> quick actions -> one hero card
+// (the most useful next step) -> stat tiles -> storage glance -> your
+// schools -> more starred items.
 // The hero is built from real data only: a starred note, subject or
 // class first, then your first school, then a "join a school" prompt.
 // ------------------------------------------------------------------
@@ -28,8 +29,16 @@ const HomePage = {
             h("h1", {}, `${this._greeting()}, ${firstName}`),
         ]);
 
+        const quick = h("div", { className: "home-quick" }, [
+            this._quickAction("star", "Starred", "starred", () => Router.go("notes")),
+            this._quickAction("folder_shared", "Spaces", "space", () => Router.go("spaces")),
+            this._quickAction("school", "Schools", "class", () => Router.go("schools")),
+            this._quickAction("menu_book", "Notes", "note", () => Router.go("notes")),
+            this._quickAction("person", "Profile", "plain", () => Router.go("profile")),
+        ]);
+
         const body = h("div", { id: "home-body" });
-        mount(container, topBar, greeting, body);
+        mount(container, topBar, greeting, quick, body);
 
         // Stale-while-revalidate for the whole dashboard:
         //  1. paint instantly from the last snapshot we saved on this device
@@ -60,7 +69,7 @@ const HomePage = {
         const sources = {
             schools: { path: "/school/dashboard", load: () => SchoolsApi.dashboard() },
             stars:   { path: "/stars",            load: () => StarsApi.list() },
-            storage: { path: "/storage/me",       load: () => StorageUsageApi.me() },
+            storage: { path: "/storage/me",       load: () => StorageMeter.load({ force: true }) },
         };
 
         const apply = (key, value) => {
@@ -128,7 +137,8 @@ const HomePage = {
         if (state.schools === null && state.stars === null) {
             mount(body,
                 h("div", { className: "skeleton home-hero-skeleton" }),
-                h("div", { className: "skeleton skeleton-line", style: "margin-top:14px;height:58px;border-radius:18px;flex:none" })
+                h("div", { className: "home-stats" }, [1, 2, 3].map(() => h("div", { className: "skeleton home-stat-skeleton" }))),
+                h("div", { className: "skeleton skeleton-line", style: "margin-top:12px;height:58px;border-radius:18px;flex:none" })
             );
             return;
         }
@@ -144,6 +154,13 @@ const HomePage = {
         parts.push(state.stars === null
             ? h("div", { className: "skeleton home-hero-skeleton" })
             : this._hero(heroItem, schools));
+
+        const starredTotal = (stars.classes?.length || 0) + (stars.subjects?.length || 0) + (stars.notes?.length || 0);
+        parts.push(h("div", { className: "home-stats" }, [
+            this._stat("school", "class", schools ? schools.length : "–", "Schools", () => Router.go("schools")),
+            this._stat("star", "starred", state.stars ? starredTotal : "–", "Starred", () => Router.go("notes")),
+            this._stat("picture_as_pdf", "note", state.stars ? (stars.notes?.length || 0) : "–", "Starred notes", () => Router.go("notes")),
+        ]));
 
         if (state.storage) parts.push(this._storageGlance(state.storage));
 
@@ -237,6 +254,23 @@ const HomePage = {
                 h("div", { className: "home-storage-bar" }, [h("span", { style: `width:${shown}%` })]),
             ]),
             h("span", { className: "material-symbols-rounded home-chev" }, "chevron_right"),
+        ]);
+    },
+
+    // ---- Quick actions (the row of shortcuts under the greeting) ----
+    _quickAction(icon, label, kind, onClick) {
+        return h("button", { className: `home-qa home-qa-${kind}`, type: "button", onClick }, [
+            h("span", { className: "home-qa-icon material-symbols-rounded" }, icon),
+            h("span", {}, label),
+        ]);
+    },
+
+    // ---- Stat tile ----
+    _stat(icon, kind, num, label, onClick) {
+        return h("button", { className: "home-stat", type: "button", onClick }, [
+            h("span", { className: `home-stat-icon home-qa-${kind} material-symbols-rounded` }, icon),
+            h("div", { className: "home-stat-num" }, String(num)),
+            h("div", { className: "home-stat-label" }, label),
         ]);
     },
 

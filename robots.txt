@@ -1,7 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /app
 Disallow: /app.html
-Disallow: /api/
 Disallow: /archive/
+Disallow: /tools/
 
 Sitemap: https://notely-edu.pages.dev/sitemap.xml

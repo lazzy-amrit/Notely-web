@@ -1,34 +1,40 @@
 // ------------------------------------------------------------------
-// sw.js — service worker for the website build only.
+// sw.js — service worker for the website build.
 //
-// Bump CACHE_VERSION on every deploy that changes any cached file.
-// Old caches are wiped on activate, so this is the only lever that
-// controls "did the browser notice something changed."
+// Bump CACHE_VERSION on every deploy that changes any cached file. The
+// shell cache is wiped on activate, so this is the lever that controls
+// "did the browser notice something changed."
 //
-// Strategy is deliberately split in two, because "instant like an
-// app" and "a bug fix reaches everyone in minutes" (the whole reason
-// you picked website over app store review) are in tension if this
-// caches too aggressively:
-//   - HTML (index.html, auth pages): network-first. Always tries the
-//     real server first so a fresh deploy is picked up on next load;
-//     only falls back to the cached copy if the network request fails
-//     (offline / server down). This is what keeps "I fixed it, it's
-//     live" true.
-//   - JS/CSS/images/fonts: stale-while-revalidate. Serves instantly
-//     from cache (no waiting on the network for a paint), but always
-//     re-fetches in the background and updates the cache for the
-//     *next* load. So a code fix shows up on the user's next reload,
-//     not the current one — a small delay, in exchange for every
-//     load after the first being instant.
+// Three caches, three jobs:
+//   notely-shell-<version>  the app itself (HTML, JS, CSS). Replaced on
+//                           every version bump so a fix always lands.
+//   notely-runtime-v1       fonts and images from the network. Survives
+//                           version bumps, so a deploy never makes
+//                           people re-download fonts or screenshots.
+//
+// Strategies:
+//   - Pages (navigations): network-first with a short timeout, so a
+//     fresh deploy is picked up, a slow connection falls back to the
+//     cached copy after 4 s, and a dead connection shows offline.html.
+//   - App JS/CSS/JSON: stale-while-revalidate. Instant from cache,
+//     refreshed in the background for the next load.
+//   - Fonts: cache-first (they never change), kept in the runtime cache.
+//   - Images: stale-while-revalidate in the runtime cache, trimmed so it
+//     can't grow without limit.
+//   - API calls and anything cross-origin we don't know: never touched.
 // ------------------------------------------------------------------
 
-const CACHE_VERSION = "v0.0.7";
-const CACHE_NAME = `notely-web-${CACHE_VERSION}`;
+const CACHE_VERSION = "v0.0.8";
+const SHELL_CACHE = `notely-shell-${CACHE_VERSION}`;
+const RUNTIME_CACHE = "notely-runtime-v1";
+const MAX_RUNTIME_ENTRIES = 120;
+const NAVIGATION_TIMEOUT_MS = 4000;
 
 const PRECACHE_URLS = [
     "./",
     "index.html",
     "app.html",
+    "offline.html",
     "landing.js",
     "landing.css",
     "services/theme.js",
@@ -83,25 +89,39 @@ const PRECACHE_URLS = [
     "styles/app.css",
     "styles/desktop.css",
     "assets/images/logo.png",
+    "assets/images/icon-192.png",
     "manifest.json",
 ];
 
 self.addEventListener("install", event => {
-    event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then(cache => cache.addAll(PRECACHE_URLS))
-            .then(() => self.skipWaiting())
-    );
+    event.waitUntil((async () => {
+        const cache = await caches.open(SHELL_CACHE);
+        // One missing file must not abort the whole install (cache.addAll
+        // is all-or-nothing). "reload" skips the browser's HTTP cache so a
+        // new version never precaches yesterday's copy of a file.
+        await Promise.allSettled(PRECACHE_URLS.map(async url => {
+            const res = await fetch(new Request(url, { cache: "reload" }));
+            if (res.ok) await cache.put(url, await cleanResponse(res));
+        }));
+        await self.skipWaiting();
+    })());
 });
 
 self.addEventListener("activate", event => {
-    event.waitUntil(
-        caches.keys()
-            .then(keys => Promise.all(
-                keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
-            ))
-            .then(() => self.clients.claim())
-    );
+    event.waitUntil((async () => {
+        const keys = await caches.keys();
+        await Promise.all(keys
+            .filter(key => key !== SHELL_CACHE && key !== RUNTIME_CACHE)
+            .map(key => caches.delete(key)));
+        // Lets the browser start the network request for a page while the
+        // worker is still booting, which removes the worker's startup delay.
+        if (self.registration.navigationPreload) await self.registration.navigationPreload.enable().catch(() => {});
+        await self.clients.claim();
+    })());
+});
+
+self.addEventListener("message", event => {
+    if (event.data === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("fetch", event => {
@@ -111,40 +131,99 @@ self.addEventListener("fetch", event => {
     const url = new URL(req.url);
     const sameOrigin = url.origin === self.location.origin;
 
-    // Never touch API calls - those must always be live/dynamic data,
-    // this service worker is purely for the static app shell.
+    // Live data is never cached here.
     if (sameOrigin && (url.pathname.startsWith("/storage/") || url.pathname.includes("/api/") || req.headers.get("accept")?.includes("application/json"))) {
         return;
     }
 
-    if (req.mode === "navigate" || (sameOrigin && url.pathname.endsWith(".html"))) {
-        event.respondWith(networkFirst(req));
+    if (req.mode === "navigate") {
+        event.respondWith(handleNavigation(event));
         return;
     }
 
-    if (sameOrigin || url.hostname === "cdn.jsdelivr.net" || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
-        event.respondWith(staleWhileRevalidate(req));
+    if (url.hostname === "fonts.gstatic.com") {
+        event.respondWith(cacheFirst(req, RUNTIME_CACHE));
+        return;
+    }
+
+    if (url.hostname === "fonts.googleapis.com") {
+        event.respondWith(staleWhileRevalidate(req, RUNTIME_CACHE));
+        return;
+    }
+
+    if (sameOrigin && req.destination === "image") {
+        event.respondWith(staleWhileRevalidate(req, RUNTIME_CACHE, MAX_RUNTIME_ENTRIES));
+        return;
+    }
+
+    if (sameOrigin || url.hostname === "cdn.jsdelivr.net") {
+        event.respondWith(staleWhileRevalidate(req, SHELL_CACHE));
     }
 });
 
-async function networkFirst(req) {
+// ---------------- strategies ----------------
+
+// A response that came through a redirect can't be handed back to a page
+// navigation by a service worker (the browser rejects it), and Cloudflare
+// Pages redirects /app.html to /app. Re-wrapping the body strips that flag.
+async function cleanResponse(res) {
+    if (!res.redirected) return res;
+    return new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+
+async function handleNavigation(event) {
+    const req = event.request;
+    const cache = await caches.open(SHELL_CACHE);
+
+    const network = (async () => {
+        const preload = await event.preloadResponse;
+        const res = preload || await fetch(req);
+        if (res && res.ok && !res.redirected && res.type === "basic") cache.put(req, res.clone());
+        return res;
+    })();
+
     try {
-        const fresh = await fetch(req);
-        const cache = await caches.open(CACHE_NAME);
-        cache.put(req, fresh.clone());
-        return fresh;
+        // Fast network: use it. Slow network: fall back to the cached page
+        // after a few seconds instead of leaving the visitor staring.
+        const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), NAVIGATION_TIMEOUT_MS));
+        return await Promise.race([network, timeout]);
     } catch {
-        const cached = await caches.match(req);
-        return cached || Response.error();
+        const cached = await cache.match(req) || await cache.match(new URL(req.url).pathname + ".html");
+        if (cached) {
+            network.catch(() => {}); // let the real request finish quietly
+            return cached;
+        }
+        try { return await network; } catch { /* offline and nothing cached */ }
+        return (await cache.match("offline.html")) || Response.error();
     }
 }
 
-async function staleWhileRevalidate(req) {
-    const cache = await caches.open(CACHE_NAME);
+async function staleWhileRevalidate(req, cacheName, maxEntries) {
+    const cache = await caches.open(cacheName);
     const cached = await cache.match(req);
     const networkFetch = fetch(req).then(fresh => {
-        if (fresh && fresh.ok) cache.put(req, fresh.clone());
+        if (fresh && (fresh.ok || fresh.type === "opaque")) {
+            cache.put(req, fresh.clone()).then(() => maxEntries && trimCache(cacheName, maxEntries));
+        }
         return fresh;
     }).catch(() => null);
     return cached || (await networkFetch) || Response.error();
+}
+
+async function cacheFirst(req, cacheName) {
+    const cache = await caches.open(cacheName);
+    const cached = await cache.match(req);
+    if (cached) return cached;
+    const fresh = await fetch(req);
+    if (fresh && (fresh.ok || fresh.type === "opaque")) cache.put(req, fresh.clone());
+    return fresh;
+}
+
+// Oldest entries go first once a cache passes its limit.
+async function trimCache(cacheName, maxEntries) {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    if (keys.length > maxEntries) {
+        await Promise.all(keys.slice(0, keys.length - maxEntries).map(k => cache.delete(k)));
+    }
 }

@@ -157,6 +157,12 @@ async function request(
         CacheService.invalidateForMutation(path);
     }
 
+    // Uploads/deletes change how much storage is used. Starring and
+    // token refreshes can't, so they don't trigger a storage refresh.
+    if (response.ok && method !== "GET" && window.StorageMeter && !/^\/(stars|auth)\b/.test(path)) {
+        StorageMeter.touch();
+    }
+
     return data;
 }
 const Api = {

@@ -26,6 +26,9 @@ function BottomNav(activeRoute) {
             h("span", { className: "material-symbols-rounded" }, item.icon),
             h("span", {}, item.label),
         ])),
+        // Drive-style storage widget, pinned to the bottom of the desktop
+        // sidebar. Hidden on phones by CSS (components/storage-meter.css).
+        window.StorageMeter ? StorageMeter.sidebar() : null,
     ]);
     return nav;
 }
