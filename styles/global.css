@@ -126,7 +126,7 @@ body::-webkit-scrollbar { display: none; }
 .card-row-text { flex: 1; min-width: 0; }
 .card-row-title { font-weight: 700; font-size: .98rem; }
 .card-row-sub {
-    color: var(--muted); font-size: .85rem; margin-top: 2px;
+    display: block; color: var(--muted); font-size: .85rem; margin-top: 2px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .card-row-meta { color: var(--muted); font-size: .78rem; text-align: right; flex-shrink: 0; }

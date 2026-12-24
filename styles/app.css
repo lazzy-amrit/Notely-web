@@ -23,7 +23,7 @@
 .app-header {
     min-height: var(--header-height);
     margin: 0 -16px 6px;
-    padding: max(6px, env(safe-area-inset-top)) 16px 6px;
+    padding: calc(max(6px, env(safe-area-inset-top)) + 8px) 16px 6px;
     display: flex; align-items: center; gap: 10px;
     background: var(--bg);
     position: sticky; top: 0; z-index: 50;
@@ -69,7 +69,7 @@
 #app-content {
     flex: 1;
     min-height: 0;
-    padding: 8px 16px calc(var(--nav-height) + env(safe-area-inset-bottom) + 28px);
+    padding: 0 16px calc(var(--nav-height) + env(safe-area-inset-bottom) + 28px);
     overflow-y: auto;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
@@ -145,8 +145,9 @@
 
 
 /* Small role pill used on member rows (school/class member lists). */
-.member-role-btn { border:0; background:var(--surface-alt); color:var(--primary); font-weight:800; font-size:.68rem; border-radius:999px; padding:7px 9px; }
+.member-role-btn { display:inline-flex; align-items:center; gap:2px; flex-shrink:0; border:0; background:var(--surface-alt); color:var(--primary); font-weight:800; font-size:.68rem; border-radius:999px; padding:7px 9px; }
 .member-role-btn.muted { color:var(--muted); }
+.member-role-btn .material-symbols-rounded { font-size:16px; }
 
 /* ---------- School information card (Schools tab) ----------
    Pinned above the class list so the school's identity, contact
@@ -380,3 +381,18 @@ html[data-theme="dark"] {
     --kind-subject-fg: #2DD4BF; --kind-note-fg: #FF9A7F;
     --kind-space-fg: #6DB8FF;   --kind-folder-fg: #FFB84D;
 }
+
+
+/* ---------------- SHEET HEADINGS + ROLE BADGE ---------------- */
+.sheet-kicker { color: var(--primary); font-size: .68rem; font-weight: 800; letter-spacing: .12em; margin-bottom: 4px; }
+.sheet-panel h3 { line-height: 1.25; overflow-wrap: anywhere; }
+.sheet-kicker + h3 { margin-bottom: 8px; }
+.sheet-copy { color: var(--muted); font-size: .86rem; line-height: 1.45; margin-bottom: 16px; }
+.role-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px 3px 8px; border-radius: 999px;
+    background: var(--primary-soft); color: var(--primary);
+    font-size: .74rem; font-weight: 700;
+}
+.role-pill .material-symbols-rounded { font-size: 15px; }
+.role-option .role-selected { margin-left: auto; }

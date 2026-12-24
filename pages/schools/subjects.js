@@ -116,7 +116,7 @@ const SchoolSubjectsPage = {
         mount(container, topbar,
             h("div", { className: "section-label" }, [
                 h("span", {}, "Subjects"),
-                h("span", {}, String(subjects.length)),
+                h("span", { className: "section-label-count" }, String(subjects.length)),
             ]),
             list, fab);
     },

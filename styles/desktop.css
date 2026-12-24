@@ -58,12 +58,12 @@
     .nav-item.active { background: var(--primary-soft); }
 
     /* ---------------- HEADER + CONTENT ---------------- */
+    /* Keep this a normal block scroller. As a flex column it shrank any
+       child with overflow:hidden (Profile header and Storage cards) to fit
+       the window height, cutting their content off. */
     #app-content {
         margin-left: var(--sidebar-width);
-        padding: 28px 40px 48px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+        padding: 0 40px 48px;
     }
     /* The router mounts exactly one root element per page into
        #app-content (see services/router.js `mount(container, ...)`),
@@ -76,16 +76,20 @@
        root. The FAB (position:fixed, a self-sized 56px circle) is
        explicitly excluded below: it isn't page content to center,
        and capping its width the same way stretched it into an oval. */
-    #app-content > *:not(.fab) { width: 100%; max-width: 900px; }
+    #app-content > *:not(.fab) { width: 100%; max-width: 900px; margin-left: auto; margin-right: auto; }
 
     /* The mobile header uses a negative margin to bleed its background
        to the screen edges within a 16px gutter (see styles/app.css).
        That trick doesn't apply inside a centered, padded column, so
        it's simply turned off here. */
-    .app-header {
-        margin: 0 0 10px;
-        padding: 10px 0 6px;
+    #app-content > .app-header,
+    #app-content > .school-topbar {
+        margin-top: 0;
+        margin-bottom: 10px;
+        padding: 38px 0 6px;
     }
+    #app-content > .school-topbar.is-plain { margin-bottom: 4px; }
+    #app-content > .home-topbar { margin-bottom: 0; }
 
     /* No bottom tab bar to clear anymore. */
     .fab {

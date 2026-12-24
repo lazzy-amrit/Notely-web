@@ -83,7 +83,9 @@ a, .btn, summary { touch-action: manipulation; }
 @media (hover: hover) { .nav-links a:hover { color: var(--text); background: var(--surface-alt); } }
 .nav-actions { display: flex; align-items: center; gap: 8px; }
 .nav-actions .btn { padding: 10px 18px; font-size: .88rem; }
+.nav-links a { white-space: nowrap; }
 @media (min-width: 900px) { .nav-links { display: flex; } }
+@media (min-width: 900px) and (max-width: 1039px) { .nav-links { gap: 0; } .nav-links a { padding: 8px; font-size: .84rem; } }
 @media (max-width: 420px) { .nav-actions .btn-ghost { display: none; } }
 
 /* ---------------- Hero ---------------- */
@@ -274,3 +276,4 @@ a, .btn, summary { touch-action: manipulation; }
 .nf h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); letter-spacing: -.03em; } .nf p { margin: 12px 0 26px; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+@media (max-width: 360px) { .cta-band .btn { max-width: 100%; padding-inline: 14px; white-space: normal; text-align: center; } }

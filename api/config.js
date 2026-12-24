@@ -13,7 +13,7 @@
 const DEFAULT_API_HOST = "https://notely-backend-1-hv5l.onrender.com";
 
 const CONFIG = {
-  VERSION: "0.0.8",
+  VERSION: "0.0.8.1",
   API_HOST: DEFAULT_API_HOST,
 
   // Rough client-side mirror of backend rate limits, used only to
