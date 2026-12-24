@@ -72,8 +72,8 @@
   // -----------------------------
 
   function showStep(step) {
-    stepRole.classList.toggle("hidden", step === "details");
-    stepDetails.classList.toggle("hidden", step !== "details");
+    stepRole.classList.toggle("hidden", step === stepDetails);
+    stepDetails.classList.toggle("hidden", step !== stepDetails);
     // Restart the entrance animation on every switch.
     step.classList.remove("enter");
     void step.offsetWidth;
