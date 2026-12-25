@@ -24,7 +24,7 @@
 //   - API calls and anything cross-origin we don't know: never touched.
 // ------------------------------------------------------------------
 
-const CACHE_VERSION = "v0.0.8.2";
+const CACHE_VERSION = "v0.0.8.4";
 const SHELL_CACHE = `notely-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = "notely-runtime-v1";
 const MAX_RUNTIME_ENTRIES = 120;
@@ -57,6 +57,7 @@ const PRECACHE_URLS = [
     "utils/optimistic.js",
     "utils/images-to-pdf.js",
     "utils/pdf-viewer.js",
+    "utils/pdf-viewer.css",
     "utils/format.js",
     "utils/entity-cache.js",
     "services/toast.js",

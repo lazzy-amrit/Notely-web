@@ -388,37 +388,15 @@ const NotesPage = {
         return { element, getFiles: () => state.files.slice(), getPdf: () => state.pdf };
     },
 
-    // Full-screen tap-to-view (matches the in-app PDF viewer's fullscreen
-    // treatment instead of a small card), plus a Discard action in the
-    // header that removes the photo from the note entirely. Kept
-    // intentionally minimal (Part 8: "do not create a huge editing
-    // application") — no crop, no zoom, just view + remove.
+    // Full-screen tap-to-view in the shared viewer (swipe between photos,
+    // zoom, rotate), with a button that removes the photo from the note.
     _openImagePreview(state, idx, onDone) {
-        const file = state.files[idx];
-        if (!file) return;
-        const url = URL.createObjectURL(file);
-        const cleanup = () => URL.revokeObjectURL(url);
-
-        const backBtn = h("button", { className: "pdfv-icon-btn", type: "button", title: "Close" },
-            [h("span", { className: "material-symbols-rounded" }, "arrow_back")]);
-        const titleEl = h("div", { className: "pdfv-title" }, `Photo ${idx + 1} of ${state.files.length}`);
-        const removeBtn = h("button", { className: "pdfv-icon-btn", type: "button", title: "Remove photo" },
-            [h("span", { className: "material-symbols-rounded" }, "delete")]);
-        const header = h("div", { className: "pdfv-header" }, [backBtn, titleEl, removeBtn]);
-
-        const img = h("img", { src: url, className: "imgv-img", draggable: "false" });
-        const body = h("div", { className: "imgv-body" }, [img]);
-        const panel = h("div", { className: "imgv-panel" }, [header, body]);
-
-        backBtn.addEventListener("click", () => { cleanup(); Sheet.close(); });
-        removeBtn.addEventListener("click", () => {
-            cleanup();
-            state.files.splice(idx, 1);
-            Sheet.close();
-            onDone();
+        if (!state.files[idx]) return;
+        PdfViewer.openImages(state.files.slice(), {
+            name: "Photo",
+            start: idx,
+            onDelete: (i) => { state.files.splice(i, 1); onDone(); },
         });
-
-        Sheet.open(panel, { kind: "fullscreen" });
     },
 
     // ---------------- camera capture ----------------

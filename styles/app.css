@@ -318,55 +318,6 @@
 }
 .status-seg-btn.active { border-color: var(--primary); color: var(--primary); background: var(--surface-alt); }
 
-/* ---------------- IN-APP PDF VIEWER (full-screen) ---------------- */
-/* Full-screen document reader: minimal header (name + download only,
-   per spec), the PDF gets the rest of the screen. Tapping the page
-   toggles the header via .pdfv-header-hidden. */
-.pdfv-panel {
-    position: relative; width: 100%; height: 100%; display: flex; flex-direction: column;
-    background: #17181c;
-}
-.pdfv-header {
-    display: flex; align-items: center; gap: 10px; flex-shrink: 0;
-    padding: max(12px, env(safe-area-inset-top)) 10px 10px 6px;
-    background: #17181c; z-index: 2;
-    transition: transform .2s ease, opacity .2s ease;
-}
-.pdfv-header-hidden .pdfv-header { transform: translateY(-100%); opacity: 0; pointer-events: none; }
-.pdfv-title {
-    flex: 1; min-width: 0; color: #fff; font-weight: 700; font-size: .92rem;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.pdfv-icon-btn {
-    width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0;
-    background: transparent; color: #fff; cursor: pointer; flex-shrink: 0;
-    display: grid; place-items: center;
-}
-.pdfv-icon-btn:active { background: rgba(255,255,255,.12); }
-.pdfv-icon-btn .material-symbols-rounded { font-size: 22px; }
-
-.pdfv-body {
-    flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
-    -webkit-overflow-scrolling: touch; background: #3a3b40;
-}
-.pdfv-pages {
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
-    padding: 8px 0 max(24px, env(safe-area-inset-bottom));
-    transform-origin: top center; transition: transform .05s linear;
-}
-.pdfv-page {
-    width: 100%; max-width: 900px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3);
-}
-.pdfv-canvas { display: block; width: 100%; height: auto; }
-.pdfv-zoomed { transition: none; }
-
-.pdfv-state {
-    position: absolute; inset: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 10px;
-    color: rgba(255,255,255,.8); text-align: center; padding: 0 24px;
-}
-.pdfv-state-icon { font-size: 40px; color: rgba(255,255,255,.6); }
-
 /* ---------------- ITEM-KIND COLOURS ----------------
    One colour per kind of thing (class / subject / note / space / folder),
    used by Home, Notes and Schools so a kind looks the same everywhere. */

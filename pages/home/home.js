@@ -283,7 +283,7 @@ const HomePage = {
 
     // ---- Starred items (shared by the hero and the list) ----
     // Routing mirrors the Notes tab (see NotesPage._starGroups); a starred
-    // note opens its class's notes list, where it sits next to its siblings.
+    // note opens straight in the viewer.
     _starItems(stars) {
         const where = x => [x.school_name, `${x.class_name} ${x.section}`.trim()].filter(Boolean).join(" • ");
 
@@ -302,7 +302,7 @@ const HomePage = {
         const notes = (stars.notes || []).map(x => ({
             kind: "note", tag: "Note", icon: "picture_as_pdf", art: "description",
             title: x.name, subtitle: where(x),
-            go: () => Router.go(`notes/school/${x.school_id}/class/${encodeURIComponent(x.class_name)}/${encodeURIComponent(x.section)}`),
+            go: () => NotesPage._openNote(x),
         }));
 
         return [...classes, ...subjects, ...notes];
