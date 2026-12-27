@@ -273,167 +273,66 @@ const NotesPage = {
     // frame is what gets sent. The final PDF is still built client-side
     // by imagesToPdfBlob (Part 9) — this only manages the in-memory
     // image list that feeds it.
-    _MAX_NOTE_IMAGES: 50,
-
+    // One document per upload: either a scan (made by utils/scanner) or a
+    // PDF the user already has. Both end up as state.pdf.
     _buildImagePicker() {
-        const state = { files: [], pdf: null };
-        const MAX = this._MAX_NOTE_IMAGES;
-
-        const stripWrap = h("div", { className: "image-picker-strip" });
-        const countLabel = h("div", { className: "field-hint" }, "0 photos added");
-
-        const galleryInput = h("input", { type: "file", accept: "image/*", multiple: "true", style: "display:none" });
+        const state = { pdf: null, pages: [] };
+        const summary = h("div", { className: "scan-summary" });
         const pdfInput = h("input", { type: "file", accept: "application/pdf,.pdf", style: "display:none" });
 
-        // Object URLs are cached per file instead of being recreated on
-        // every renderStrip() call (which used to leak one blob URL per
-        // existing image on every single add/remove/crop — with up to
-        // 50 images that's real, growing memory pressure over one
-        // note-creation session). Entries for files no longer present
-        // (removed, or replaced by a cropped version) are revoked.
-        const urlCache = new Map();
-        const urlFor = (file) => {
-            let url = urlCache.get(file);
-            if (!url) { url = URL.createObjectURL(file); urlCache.set(file, url); }
-            return url;
+        const render = () => {
+            clear(summary);
+            const file = state.pdf;
+            actions.style.display = file ? "none" : "";
+            if (!file) return;
+            const pages = state.pages.length;
+            summary.appendChild(h("div", { className: "card-row note-row" }, [
+                h("div", { className: "note-row-icon" }, [h("span", { className: "material-symbols-rounded" }, "picture_as_pdf")]),
+                h("div", { className: "card-row-text" }, [
+                    h("div", { className: "card-row-title" }, pages ? `${pages} scanned page${pages > 1 ? "s" : ""}` : file.name),
+                    h("div", { className: "card-row-sub" }, Scanner._size(file.size)),
+                ]),
+                pages ? h("button", { className: "btn btn-soft btn-sm", type: "button", onClick: () => scan() }, "Edit") : null,
+                h("button", { className: "btn btn-ghost btn-sm", type: "button", "aria-label": "Remove",
+                    onClick: () => { state.pdf = null; state.pages = []; render(); } },
+                    [h("span", { className: "material-symbols-rounded" }, "close")]),
+            ]));
         };
 
-        const renderStrip = () => {
-            clear(stripWrap);
-            const live = new Set(state.files);
-            for (const [file, url] of urlCache) {
-                if (!live.has(file)) { URL.revokeObjectURL(url); urlCache.delete(file); }
-            }
-            state.files.forEach((file, idx) => {
-                const url = urlFor(file);
-                const thumb = h("div", { className: "image-thumb" }, [
-                    h("img", { src: url, alt: `Photo ${idx + 1}` }),
-                    h("button", {
-                        className: "image-thumb-remove", type: "button", title: "Remove",
-                        onClick: (e) => { e.stopPropagation(); state.files.splice(idx, 1); renderStrip(); },
-                    }, [h("span", { className: "material-symbols-rounded" }, "close")]),
-                ]);
-                thumb.addEventListener("click", () => NotesPage._openImagePreview(state, idx, renderStrip));
-                stripWrap.appendChild(thumb);
-            });
-            countLabel.textContent = state.pdf ? `PDF selected: ${state.pdf.name}` : `${state.files.length} of ${MAX} photos added`;
-            galleryBtn.disabled = state.files.length >= MAX;
-            cameraBtn.disabled = state.files.length >= MAX;
+        const scan = async (source = "camera") => {
+            const result = await Scanner.open({ source, pages: state.pages });
+            if (!result) return;
+            state.pdf = result.file;
+            state.pages = result.pages;
+            render();
         };
 
-        // Photos are compressed as soon as they're picked (same
-        // compress-on-add pattern used for profile/school/group photos)
-        // instead of only being shrunk later while the final PDF is being
-        // assembled — so the strip, the full-screen preview and the
-        // upload are all working with the same, already-small file.
-        const addFiles = async (fileList) => {
-            const incoming = Array.from(fileList || []);
-            if (state.pdf) { Toast.error("Remove the PDF before adding photos."); return; }
-            const room = MAX - state.files.length;
-            if (room <= 0) { Toast.error(`Maximum ${MAX} images per note.`); return; }
-            const accepted = incoming.slice(0, room);
-            if (incoming.length > accepted.length) Toast.error(`Only added ${accepted.length} — ${MAX} image limit reached.`);
-            galleryBtn.disabled = true; cameraBtn.disabled = true;
-            const compressed = await Promise.all(accepted.map(f =>
-                FileCompression.compressImageForUpload(f, { maxDimension: 1600, quality: 0.75, maxBytes: 700 * 1024 }).catch(() => f)
-            ));
-            state.files.push(...compressed);
-            renderStrip();
-        };
-
-        galleryInput.addEventListener("change", () => { addFiles(galleryInput.files); galleryInput.value = ""; });
         pdfInput.addEventListener("change", () => {
             const file = pdfInput.files?.[0];
             pdfInput.value = "";
             if (!file) return;
-            if (state.files.length) { Toast.error("Remove the photos before selecting a PDF."); return; }
             state.pdf = file;
-            renderStrip();
+            state.pages = [];
+            render();
         });
 
-        const galleryBtn = h("button", { className: "btn btn-outline btn-sm", type: "button", onClick: () => galleryInput.click() },
-            [h("span", { className: "material-symbols-rounded" }, "photo_library"), " Gallery"]);
-        const pdfBtn = h("button", { className: "btn btn-outline btn-sm", type: "button", onClick: () => pdfInput.click() },
-            [h("span", { className: "material-symbols-rounded" }, "picture_as_pdf"), " PDF"]);
-        // Camera -> device camera -> photo lands straight in the strip.
-        // See _captureCameraPhoto below.
-        const cameraBtn = h("button", { className: "btn btn-outline btn-sm", type: "button" },
-            [h("span", { className: "material-symbols-rounded" }, "photo_camera"), " Camera"]);
-        cameraBtn.addEventListener("click", async () => {
-            if (state.files.length >= MAX) { Toast.error(`Maximum ${MAX} images per note.`); return; }
-            cameraBtn.disabled = true;
-            let photo;
-            try { photo = await NotesPage._captureCameraPhoto(); }
-            catch (err) {
-                if (err?.message !== "cancelled") Toast.error("Couldn't open the camera.");
-                cameraBtn.disabled = false;
-                return;
-            }
-            cameraBtn.disabled = false;
-            if (!photo) return;
-            addFiles([photo]);
-        });
-
-        renderStrip();
-
-        const element = h("div", { className: "field" }, [
-            h("label", {}, "Photos or PDF"),
-            h("div", { style: "display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap" }, [galleryBtn, cameraBtn, pdfBtn]),
-            stripWrap,
-            countLabel,
-            galleryInput,
-            pdfInput,
+        const choice = (icon, label, onClick, primary) => h("button", { className: `btn ${primary ? "btn-primary" : "btn-outline"} btn-sm`, type: "button", onClick },
+            [h("span", { className: "material-symbols-rounded" }, icon), ` ${label}`]);
+        const actions = h("div", { className: "scan-actions" }, [
+            choice("document_scanner", "Scan", () => scan("camera"), true),
+            choice("photo_library", "Photos", () => scan("import")),
+            choice("picture_as_pdf", "PDF", () => pdfInput.click()),
         ]);
 
-        return { element, getFiles: () => state.files.slice(), getPdf: () => state.pdf };
+        render();
+        const element = h("div", { className: "field" }, [h("label", {}, "Scan or PDF"), actions, summary, pdfInput]);
+        return { element, getPdf: () => state.pdf };
     },
 
-    // Full-screen tap-to-view in the shared viewer (swipe between photos,
-    // zoom, rotate), with a button that removes the photo from the note.
-    _openImagePreview(state, idx, onDone) {
-        if (!state.files[idx]) return;
-        PdfViewer.openImages(state.files.slice(), {
-            name: "Photo",
-            start: idx,
-            onDelete: (i) => { state.files.splice(i, 1); onDone(); },
-        });
-    },
-
-    // ---------------- camera capture ----------------
-    // Website build: no native camera bridge, so this always uses a
-    // plain file input with capture=environment, which opens the
-    // device camera in mobile browsers.
-    async _captureCameraPhoto() {
-        return this._captureViaFileInput();
-    },
-
-    // Throwaway file input with capture=environment, not kept in the
-    // DOM permanently so it can't be reused stale between calls.
-    _captureViaFileInput() {
-        return new Promise((resolve, reject) => {
-            const input = h("input", { type: "file", accept: "image/*", capture: "environment", style: "display:none" });
-            document.body.appendChild(input);
-            input.addEventListener("change", () => {
-                const file = input.files && input.files[0];
-                input.remove();
-                if (!file) { reject(new Error("cancelled")); return; }
-                resolve(file);
-            }, { once: true });
-            input.click();
-        });
-    },
-
-    // Part 9: images -> one client-side PDF -> uploaded as a single file.
-    // imagesToPdfBlob returns a plain Blob with no filename; FormData
-    // would send that as a nameless "blob" part, which the backend's
-    // multipart handler (expects a .pdf upload) can reject. Wrap it in
-    // a real File so the part always carries a proper .pdf filename.
     async _resolveUploadFile(picker) {
-        const files = picker.getFiles();
-        if (picker.getPdf?.()) return picker.getPdf();
-        if (!files.length) throw new Error("Add at least one photo (gallery or camera).");
-        const blob = await imagesToPdfBlob(files);
-        return new File([blob], "note.pdf", { type: "application/pdf" });
+        const file = picker.getPdf();
+        if (!file) throw new Error("Scan your pages or choose a PDF first.");
+        return file;
     },
 
     // A lightweight "Uploading…" placeholder card, shown at the top of

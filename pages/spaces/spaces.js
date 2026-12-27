@@ -492,8 +492,24 @@ const SpacesPage = {
         }
     },
 
-    // ---------------- UPLOAD PDF OR IMAGES ----------------
+    // ---------------- SCAN, OR UPLOAD PDF / IMAGES ----------------
     _startUploadPdf(spaceId, folderId = null) {
+        const row = (icon, label, onClick, primary) => h("button", {
+            className: `btn ${primary ? "btn-primary" : "btn-outline"} btn-block`, type: "button", style: "margin-bottom:10px",
+            onClick: () => { Sheet.close(); onClick(); },
+        }, [h("span", { className: "material-symbols-rounded" }, icon), ` ${label}`]);
+        Sheet.open(h("div", {}, [
+            h("div", { className: "sheet-handle" }),
+            h("h3", { style: "margin-bottom:14px" }, "Add a document"),
+            row("document_scanner", "Scan pages", async () => {
+                const result = await Scanner.open();
+                if (result) this._confirmUpload(spaceId, folderId, result.file, result.name);
+            }, true),
+            row("upload_file", "Upload PDF or photos", () => this._pickUpload(spaceId, folderId)),
+        ]));
+    },
+
+    _pickUpload(spaceId, folderId) {
         const fileInput = document.createElement("input");
         fileInput.type = "file";
         fileInput.accept = "application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
@@ -513,52 +529,57 @@ const SpacesPage = {
                 return;
             }
 
-            const file = pdfs.length ? pdfs[0] : await imagesToPdfBlob(images).then(blob => new File([blob], "images.pdf", { type: "application/pdf" }));
+            if (!pdfs.length) {
+                const result = await Scanner.open({ files: images });
+                if (result) this._confirmUpload(spaceId, folderId, result.file, result.name);
+                return;
+            }
+            this._confirmUpload(spaceId, folderId, pdfs[0], pdfs[0].name.replace(/\.pdf$/i, ""));
+        });
+        fileInput.click();
+    },
 
-            const defaultName = pdfs.length === 1 ? file.name.replace(/\.pdf$/i, "") : `${images.length} scanned pages`;
-            const nameInput = h("input", {
-                value: defaultName,
-                placeholder: "Document Title",
-            });
-            const uploadBtn = h("button", {
-                className: "btn btn-primary btn-block",
-                type: "button",
-            }, "Upload document");
+    _confirmUpload(spaceId, folderId, file, defaultName) {
+        const nameInput = h("input", {
+            value: defaultName,
+            placeholder: "Document Title",
+        });
+        const uploadBtn = h("button", {
+            className: "btn btn-primary btn-block",
+            type: "button",
+        }, "Upload document");
 
-            uploadBtn.addEventListener("click", async () => {
-                uploadBtn.disabled = true;
-                uploadBtn.textContent = "Uploading…";
-                try {
-                    const finalName = (nameInput.value || "").trim() || defaultName;
-                    await SpacesApi.uploadFile(spaceId, file, folderId, finalName);
-                    Toast.success("Document uploaded successfully!");
-                    Sheet.close();
-                    if (folderId) {
-                        this._renderFolder(qs("#app-content"), spaceId, folderId);
-                    } else {
-                        this._renderSpace(qs("#app-content"), spaceId);
-                    }
-                } catch (err) {
-                    Toast.fromApiError(err);
-                    uploadBtn.disabled = false;
-                    uploadBtn.textContent = "Upload document";
+        uploadBtn.addEventListener("click", async () => {
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = "Uploading…";
+            try {
+                const finalName = (nameInput.value || "").trim() || defaultName;
+                await SpacesApi.uploadFile(spaceId, file, folderId, finalName);
+                Toast.success("Document uploaded successfully!");
+                Sheet.close();
+                if (folderId) {
+                    this._renderFolder(qs("#app-content"), spaceId, folderId);
+                } else {
+                    this._renderSpace(qs("#app-content"), spaceId);
                 }
-            });
-
-            Sheet.open(h("div", {}, [
-                h("div", { className: "sheet-handle" }),
-            h("h3", { style: "margin-bottom:6px;" }, "Upload document"),
-                h("p", { className: "profile-meta", style: "margin-bottom:14px;" },
-                    `${picked.length > 1 ? `${picked.length} images converted to one PDF` : file.name} (${this._formatBytes(file.size)})`),
-                h("div", { className: "field", style: "margin-bottom:16px;" }, [
-                    h("label", {}, "Display Name"),
-                    nameInput,
-                ]),
-                uploadBtn,
-            ]));
+            } catch (err) {
+                Toast.fromApiError(err);
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = "Upload document";
+            }
         });
 
-        fileInput.click();
+        Sheet.open(h("div", {}, [
+            h("div", { className: "sheet-handle" }),
+            h("h3", { style: "margin-bottom:6px;" }, "Upload document"),
+            h("p", { className: "profile-meta", style: "margin-bottom:14px;" },
+                `${file.name} (${this._formatBytes(file.size)})`),
+            h("div", { className: "field", style: "margin-bottom:16px;" }, [
+                h("label", {}, "Display Name"),
+                nameInput,
+            ]),
+            uploadBtn,
+        ]));
     },
 
     // ---------------- CREATE FOLDER ----------------
