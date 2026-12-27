@@ -24,7 +24,7 @@
 //   - API calls and anything cross-origin we don't know: never touched.
 // ------------------------------------------------------------------
 
-const CACHE_VERSION = "v0.0.8.6";
+const CACHE_VERSION = "v0.0.8.8";
 const SHELL_CACHE = `notely-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = "notely-runtime-v1";
 const MAX_RUNTIME_ENTRIES = 120;
@@ -34,6 +34,7 @@ const PRECACHE_URLS = [
     "./",
     "index.html",
     "app.html",
+    "share.html",
     "offline.html",
     "landing.js",
     "landing.css",
@@ -53,6 +54,7 @@ const PRECACHE_URLS = [
     "api/users.js",
     "api/notes.js",
     "api/stars.js",
+    "api/sharing.js",
     "utils/dom.js",
     "utils/optimistic.js",
     "utils/recent-docs.js",

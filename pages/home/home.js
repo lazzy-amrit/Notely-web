@@ -29,6 +29,9 @@ const HomePage = {
             h("h1", {}, `${this._greeting()}, ${firstName}`),
         ]);
 
+        const searchBar = this._searchBar();
+        const searchInput = qs("input", searchBar.el);
+
         const quick = h("div", { className: "home-quick" }, [
             this._quickAction("star", "Starred", "starred", () => Router.go("notes")),
             this._quickAction("folder_shared", "Spaces", "space", () => Router.go("spaces")),
@@ -38,7 +41,7 @@ const HomePage = {
         ]);
 
         const body = h("div", { id: "home-body" });
-        mount(container, topBar, greeting, quick, body);
+        mount(container, topBar, greeting, searchBar.el, quick, body);
 
         // Stale-while-revalidate for the whole dashboard:
         //  1. paint instantly from the last snapshot we saved on this device
@@ -55,6 +58,7 @@ const HomePage = {
             schools: snap?.schools?.length ? snap.schools : null,
             stars: snap?.stars ?? null,
             storage: snap?.storage ?? null,
+            search: "",
         };
         const failed = {};
         const retry = () => this.render(container);
@@ -69,6 +73,15 @@ const HomePage = {
                 if (alive()) this._paint(body, state, failed, retry);
             });
         };
+
+        // Debounced search across notes, subjects, classes and spaces.
+        let searchTimer = null;
+        searchInput.addEventListener("input", (e) => {
+            const q = e.target.value.trim();
+            state.search = q;
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => schedule(), 150);
+        });
 
         const sources = {
             schools: { path: "/school/dashboard", load: () => SchoolsApi.dashboard() },
@@ -164,6 +177,11 @@ const HomePage = {
 
         const parts = [continuing];
 
+        // Search results take priority when a query is active.
+        if (state.search) {
+            parts.push(this._searchResults(stars, schools, state.search));
+        }
+
         // Hero: waits for stars so it doesn't flip from "school" to "starred" a moment later,
         // and for schools before it may suggest joining one.
         const starsPending = state.stars === null && !failed.stars;
@@ -187,6 +205,9 @@ const HomePage = {
         ]));
 
         if (state.storage) parts.push(this._storageGlance(state.storage));
+
+        // Continue reading: notes the user has started but not finished.
+        parts.push(this._startedNotes(stars));
 
         // Recently viewed (whatever is already in "Continue reading" is left out)
         const current = RecentDocs.unfinished();
@@ -353,6 +374,28 @@ const HomePage = {
         ]);
     },
 
+    // ---- Search bar (debounced, client-side across starred items) ----
+    _searchBar() {
+        const searchInput = h("input", {
+            className: "home-search-input", type: "search",
+            placeholder: "Search notes, subjects, classes, spaces",
+            autocomplete: "off",
+        });
+        const clearBtn = h("button", {
+            className: "home-search-clear", type: "button", title: "Clear", style: "display:none",
+            onClick: (e) => { e.stopPropagation(); searchInput.value = ""; searchInput.dispatchEvent(new Event("input")); },
+        }, [h("span", { className: "material-symbols-rounded" }, "close")]);
+        const wrap = h("div", { className: "home-search-wrap" }, [
+            h("span", { className: "material-symbols-rounded home-search-icon" }, "search"),
+            searchInput,
+            clearBtn,
+        ]);
+        searchInput.addEventListener("input", () => {
+            clearBtn.style.display = searchInput.value.trim() ? "grid" : "none";
+        });
+        return { el: wrap, input: searchInput };
+    },
+
     // ---- Starred items (shared by the hero and the list) ----
     // Routing mirrors the Notes tab (see NotesPage._starGroups); a starred
     // note opens straight in the viewer.
@@ -388,6 +431,86 @@ const HomePage = {
                 h("div", { className: "home-row-sub" }, item.subtitle),
             ]),
             h("span", { className: "home-tag" }, item.tag),
+        ]);
+    },
+
+    // ---- Search results (client-side across starred items + schools) ----
+    _match(item, q) {
+        const haystack = [
+            item.title, item.subtitle, item.tag,
+            item.school_name || "", item.class_name || "", item.section || "",
+            item.description || "", item.name || "",
+        ].join(" ").toLowerCase();
+        return haystack.includes(q);
+    },
+
+    _searchResults(stars, schools, q) {
+        const query = q.trim().toLowerCase();
+        if (!query) return null;
+
+        const items = this._starItems(stars);
+        const schoolItems = (schools || []).map(s => ({
+            kind: "school", tag: "School", icon: "school", art: "school",
+            title: s.name, subtitle: s.role || s.description || "",
+            go: () => Router.go(`schools/${s.id}`),
+        }));
+        const matches = [...items, ...schoolItems].filter(i => this._match(i, query));
+
+        if (!matches.length) {
+            return h("div", { className: "home-section-head" }, [
+                h("h2", {}, "Search results"),
+                h("p", { className: "home-hint", style: "margin:0;padding:14px;border:none;background:none;box-shadow:none" },
+                    [h("span", { className: "material-symbols-rounded" }, "search"), " No matches found"]),
+            ]);
+        }
+
+        const list = h("div", { className: "home-list" });
+        matches.slice(0, 8).forEach(item => list.appendChild(h("div", { className: "home-row", onClick: item.go }, [
+            h("span", { className: `home-type home-type-${item.kind} material-symbols-rounded` }, item.icon),
+            h("div", { className: "home-row-text", style: "flex:1;min-width:0" }, [
+                h("div", { className: "home-row-title" }, item.title),
+                h("div", { className: "home-row-sub" }, item.subtitle || ""),
+            ]),
+            h("span", { className: "material-symbols-rounded home-chev" }, "chevron_right"),
+        ])));
+
+        return h("div", {}, [
+            h("div", { className: "home-section-head" }, [h("h2", {}, "Search results")]),
+            list,
+        ]);
+    },
+
+    // ---- Continue reading / started notes ----
+    // Shows notes the user has started (status "Under_progress") with the
+    // page they last reached, so they can resume reading in one tap.
+    _startedNotes(stars) {
+        const started = (stars.notes || []).filter(n => n.status === "Under_progress");
+        if (!started.length) return null;
+
+        const current = RecentDocs.unfinished();
+        const rows = started.map(n => {
+            const recent = (RecentDocs.list() || []).find(e => e.storageId === n.storage_id);
+            const page = recent ? recent.page : 0;
+            const count = recent ? Math.max(recent.count, 1) : 1;
+            const percent = count > 1 ? Math.round(((page + 1) / count) * 100) : 0;
+            const go = () => NotesPage._openNote({ ...n, storage_id: n.storage_id });
+            return h("div", { className: "home-row", onClick: go }, [
+                h("span", { className: "home-type home-type-note material-symbols-rounded" }, "picture_as_pdf"),
+                h("div", { className: "home-row-text", style: "flex:1;min-width:0" }, [
+                    h("div", { className: "home-row-title" }, n.name),
+                    h("div", { className: "home-row-sub" },
+                        recent ? `Page ${page + 1} of ${count} · ${this._when(recent.at)}` : "Not opened yet"),
+                    h("div", { className: "home-continue-bar", style: "margin-top:6px" }, [
+                        h("span", { style: `width:${percent}%` }),
+                    ]),
+                ]),
+                h("span", { className: "material-symbols-rounded home-chev" }, "chevron_right"),
+            ]);
+        });
+
+        return h("div", {}, [
+            h("div", { className: "home-section-head" }, [h("h2", {}, "Continue reading")]),
+            h("div", { className: "home-list" }, ...rows),
         ]);
     },
 };

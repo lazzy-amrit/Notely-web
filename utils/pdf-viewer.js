@@ -138,6 +138,7 @@ const PdfViewer = {
             onPage: meta.onPage,
             load: () => isPdf ? this._pdfSource(blob) : this._imageSource([blob]),
             isPdf,
+            viewOnly: meta.viewOnly === true,
         });
     },
 
@@ -172,6 +173,7 @@ const PdfViewer = {
             mode: opts.isPdf && self._pref("mode") === "scroll" ? "scroll" : "page",
             night: opts.isPdf && self._pref("night") === "1",
             slots: [],           // { el, i, task, key }
+            viewOnly: opts.viewOnly === true,
         };
         const memoryKey = opts.storageId ? `page_${opts.storageId}` : null;
 
@@ -195,8 +197,8 @@ const PdfViewer = {
             desktopTools,
             opts.onDelete
                 ? button("delete", "Remove photo", () => { const i = st.page; close(); opts.onDelete(i); })
-                : button("ios_share", "Share", () => share()),
-            opts.onDelete ? null : button("download", "Download", () => download()),
+                : !st.viewOnly && button("ios_share", "Share", () => share()),
+            opts.onDelete ? null : !st.viewOnly && button("download", "Download", () => download()),
         ].filter(Boolean));
 
         const content = h("div", { className: "dv-content" });
@@ -516,6 +518,7 @@ const PdfViewer = {
         }
         function currentBlob() { return opts.blobs[opts.blobs.length > 1 ? st.page : 0]; }
         function download() {
+            if (st.viewOnly) return;
             const url = URL.createObjectURL(currentBlob());
             const a = h("a", { href: url, download: fileName(), style: "display:none" });
             document.body.appendChild(a);

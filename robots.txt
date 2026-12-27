@@ -4,5 +4,6 @@ Disallow: /app
 Disallow: /app.html
 Disallow: /archive/
 Disallow: /tools/
+Disallow: /share
 
 Sitemap: https://notely-edu.pages.dev/sitemap.xml

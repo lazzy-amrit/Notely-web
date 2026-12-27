@@ -3,9 +3,13 @@
 
 /*
   X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
+  ! Referrer-Policy
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+
+/share
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
 
 # The service worker must never be served from a stale HTTP cache, or an
 # update could take a day to reach anyone.
