@@ -460,6 +460,7 @@ const SpacesPage = {
         Toast.show("Opening PDF…");
         try {
             let blob = null;
+            let storageId = file.storage_id;
             if (file.storage_id) {
                 try {
                     blob = await StorageService.getBlob(file.storage_id);
@@ -469,6 +470,7 @@ const SpacesPage = {
             }
             if (!blob) {
                 const details = await SpacesApi.getFile(spaceId, file.id);
+                storageId = details.storage_id || storageId;
                 if (details.storage_id) {
                     blob = await StorageService.getBlob(details.storage_id);
                 } else if (details.download_url) {
@@ -483,11 +485,11 @@ const SpacesPage = {
                 throw new Error("Could not retrieve document bytes.");
             }
 
-            await PdfViewer.open(blob, {
-                name: file.name || file.original_name || "Document",
-                storageId: file.storage_id,
-            });
+            const name = file.name || file.original_name || "Document";
+            const recent = RecentDocs.touch({ kind: "file", spaceId, fileId: file.id, storageId, name, where: "Space file" });
+            await PdfViewer.open(blob, { name, storageId, onPage: (page, count) => RecentDocs.progress(recent, page, count) });
         } catch (err) {
+            if (err?.status === 403 || err?.status === 404) RecentDocs.removeWhere(e => e.kind === "file" && e.fileId === file.id);
             Toast.error("Failed to open PDF: " + (err.message || "Unknown error"));
         }
     },
@@ -1031,6 +1033,7 @@ const SpacesPage = {
                         onConfirm: async () => {
                             try {
                                 await SpacesApi.deleteFile(spaceId, file.id);
+                                RecentDocs.removeWhere(e => e.kind === "file" && e.fileId === file.id);
                                 Toast.success("File deleted.");
                                 if (file.folder_id) {
                                     this._renderFolder(qs("#app-content"), spaceId, file.folder_id);

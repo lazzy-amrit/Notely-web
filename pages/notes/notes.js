@@ -259,6 +259,7 @@ const NotesPage = {
             confirmLabel: "Delete", danger: true,
             onConfirm: async () => {
                 await NotesApi.remove(note.id);
+                RecentDocs.removeWhere(e => e.noteId === note.id || e.storageId === note.storage_id);
                 Toast.success("Note deleted");
                 Sheet.close();
                 onChanged?.();
@@ -798,12 +799,17 @@ const NotesPage = {
         let blob;
         try { blob = await StorageService.getBlob(note.storage_id); }
         catch (err) {
+            if (err?.status === 403 || err?.status === 404) RecentDocs.removeWhere(e => e.storageId === note.storage_id);
             // Only nag with a toast for the part that's actually slow —
             // a fresh download — not for the instant on-disk hit.
             Toast.fromApiError(err instanceof ApiError ? err : new ApiError(0, err?.message || "This PDF couldn't be opened."));
             return;
         }
-        PdfViewer.open(blob, { name: note.name, storageId: note.storage_id });
+        const recent = RecentDocs.touch({
+            kind: "note", noteId: note.id, storageId: note.storage_id, name: note.name,
+            where: [note.school_name, `${note.class_name || ""} ${note.section || ""}`.trim()].filter(Boolean).join(" • "),
+        });
+        PdfViewer.open(blob, { name: note.name, storageId: note.storage_id, onPage: (page, count) => RecentDocs.progress(recent, page, count) });
     },
 
     _openUploadSheet(schoolId, className, section) {

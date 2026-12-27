@@ -1,9 +1,9 @@
 // ------------------------------------------------------------------
 // pages/home/home.js — dashboard
 // ------------------------------------------------------------------
-// Top to bottom: top bar -> greeting -> quick actions -> one hero card
-// (the most useful next step) -> stat tiles -> storage glance -> your
-// schools -> more starred items.
+// Top to bottom: top bar -> greeting -> quick actions -> continue
+// reading -> one hero card (the most useful next step) -> stat tiles ->
+// storage glance -> recently viewed -> your schools -> more starred items.
 // The hero is built from real data only: a starred note, subject or
 // class first, then your first school, then a "join a school" prompt.
 // ------------------------------------------------------------------
@@ -50,10 +50,14 @@ const HomePage = {
         //     served stale gets swapped in when the fresh copy arrives.
         const snap = this._loadSnapshot();
         const state = {
-            schools: snap?.schools ?? null,
+            // An empty saved list is not proof of "no schools" (you may
+            // have just joined one), so wait for the server in that case.
+            schools: snap?.schools?.length ? snap.schools : null,
             stars: snap?.stars ?? null,
             storage: snap?.storage ?? null,
         };
+        const failed = {};
+        const retry = () => this.render(container);
         const alive = () => body.isConnected;
         const persist = () => this._saveSnapshot(state);
 
@@ -62,7 +66,7 @@ const HomePage = {
             if (raf) return;
             raf = requestAnimationFrame(() => {
                 raf = 0;
-                if (alive()) this._paint(body, state, persist);
+                if (alive()) this._paint(body, state, failed, retry);
             });
         };
 
@@ -73,6 +77,7 @@ const HomePage = {
         };
 
         const apply = (key, value) => {
+            delete failed[key];
             if (state[key] !== null && JSON.stringify(state[key]) === JSON.stringify(value)) return;
             state[key] = value;
             persist();
@@ -87,17 +92,24 @@ const HomePage = {
         };
         window.addEventListener(CACHE_EVENT, onCache);
 
+        // keep "Continue reading" current while the viewer is open on top
+        const onRecent = () => {
+            if (!alive()) { window.removeEventListener(RECENT_EVENT, onRecent); return; }
+            schedule();
+        };
+        window.addEventListener(RECENT_EVENT, onRecent);
+
         schedule();
 
         Object.entries(sources).forEach(([key, src]) => {
             src.load()
                 .then(value => apply(key, value))
                 .catch(() => {
-                    // Keep whatever we already showed; only stop the
-                    // skeleton if there was nothing to show at all.
+                    // Keep whatever we already showed. With nothing to show,
+                    // say so: never pretend the list is empty.
                     // (Storage is a bonus card — if it fails it just stays hidden.)
                     if (key === "storage") return;
-                    if (state[key] === null) { state[key] = key === "stars" ? { classes: [], subjects: [], notes: [] } : []; schedule(); }
+                    if (state[key] === null) { failed[key] = true; schedule(); }
                 });
         });
     },
@@ -133,9 +145,11 @@ const HomePage = {
     },
 
     // ---- Paint ----
-    _paint(body, state, persist) {
-        if (state.schools === null && state.stars === null) {
+    _paint(body, state, failed, retry) {
+        const continuing = this._continueCard(RecentDocs.unfinished());
+        if (state.schools === null && state.stars === null && !failed.schools && !failed.stars) {
             mount(body,
+                ...(continuing ? [continuing] : []),
                 h("div", { className: "skeleton home-hero-skeleton" }),
                 h("div", { className: "home-stats" }, [1, 2, 3].map(() => h("div", { className: "skeleton home-stat-skeleton" }))),
                 h("div", { className: "skeleton skeleton-line", style: "margin-top:12px;height:58px;border-radius:18px;flex:none" })
@@ -148,12 +162,22 @@ const HomePage = {
         const items = this._starItems(stars);
         const heroItem = stars.notes?.length ? items.find(i => i.kind === "note") : (stars.subjects?.length ? items.find(i => i.kind === "subject") : items[0]);
 
-        const parts = [];
+        const parts = [continuing];
 
-        // Hero: waits for stars so it doesn't flip from "school" to "starred" a moment later.
-        parts.push(state.stars === null
-            ? h("div", { className: "skeleton home-hero-skeleton" })
-            : this._hero(heroItem, schools));
+        // Hero: waits for stars so it doesn't flip from "school" to "starred" a moment later,
+        // and for schools before it may suggest joining one.
+        const starsPending = state.stars === null && !failed.stars;
+        if (starsPending || (!heroItem && schools === null && !failed.schools)) {
+            parts.push(h("div", { className: "skeleton home-hero-skeleton" }));
+        } else if (!heroItem && schools === null) {
+            parts.push(this._heroCard({
+                eyebrow: "No connection to Notely", title: "Couldn't load, try again",
+                sub: "Check your internet, or give the server a moment.",
+                art: "cloud_off", label: "Try again", onClick: retry,
+            }));
+        } else {
+            parts.push(this._hero(heroItem, schools));
+        }
 
         const starredTotal = (stars.classes?.length || 0) + (stars.subjects?.length || 0) + (stars.notes?.length || 0);
         parts.push(h("div", { className: "home-stats" }, [
@@ -163,6 +187,14 @@ const HomePage = {
         ]));
 
         if (state.storage) parts.push(this._storageGlance(state.storage));
+
+        // Recently viewed (whatever is already in "Continue reading" is left out)
+        const current = RecentDocs.unfinished();
+        const recent = RecentDocs.list().filter(e => e.key !== current?.key).slice(0, 4);
+        if (recent.length) {
+            parts.push(this._sectionHead("Recently viewed", true, () => RecentDocs.clear(), "Clear"));
+            parts.push(h("div", { className: "home-list" }, recent.map(e => this._recentRow(e))));
+        }
 
         // Your schools
         if (schools && schools.length) {
@@ -177,7 +209,7 @@ const HomePage = {
                 h("span", { className: "material-symbols-rounded home-chev" }, "chevron_right"),
             ])));
             parts.push(list);
-        } else if (schools === null) {
+        } else if (schools === null && !failed.schools) {
             parts.push(h("div", { className: "skeleton skeleton-line", style: "margin-top:26px;height:120px;border-radius:20px;flex:none" }));
         }
 
@@ -198,7 +230,7 @@ const HomePage = {
             }
         }
 
-        mount(body, ...parts);
+        mount(body, ...parts.filter(Boolean));
     },
 
     // ---- Hero ----
@@ -233,6 +265,46 @@ const HomePage = {
                 h("span", {}, label),
                 h("span", { className: "material-symbols-rounded" }, "arrow_forward"),
             ]),
+        ]);
+    },
+
+    // ---- Continue reading / Recently viewed (utils/recent-docs.js) ----
+    _openRecent(e) {
+        if (e.kind === "file") SpacesPage._openPdfFile(e.spaceId, { id: e.fileId, storage_id: e.storageId, name: e.name });
+        else NotesPage._openNote({ id: e.noteId, storage_id: e.storageId, name: e.name });
+    },
+
+    _when(at) {
+        const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86400000);
+        if (days <= 0) return "Today";
+        if (days === 1) return "Yesterday";
+        return new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    },
+
+    _continueCard(e) {
+        if (!e) return null;
+        const percent = Math.round(((e.page + 1) / e.count) * 100);
+        return h("button", { className: "home-continue", type: "button", onClick: () => this._openRecent(e) }, [
+            h("span", { className: "home-type home-type-note material-symbols-rounded" }, "auto_stories"),
+            h("div", { className: "home-continue-text" }, [
+                h("div", { className: "home-continue-eyebrow" }, "Continue reading"),
+                h("div", { className: "home-row-title" }, e.name),
+                h("div", { className: "home-row-sub" }, `Page ${e.page + 1} of ${e.count} · ${this._when(e.at)}`),
+                h("div", { className: "home-continue-bar" }, [h("span", { style: `width:${percent}%` })]),
+            ]),
+            h("span", { className: "material-symbols-rounded home-chev" }, "chevron_right"),
+        ]);
+    },
+
+    _recentRow(e) {
+        const sub = [e.where, this._when(e.at)].filter(Boolean).join(" · ");
+        return h("div", { className: "home-row", onClick: () => this._openRecent(e) }, [
+            h("span", { className: `home-type home-type-${e.kind === "file" ? "subject" : "note"} material-symbols-rounded` }, e.kind === "file" ? "folder_shared" : "picture_as_pdf"),
+            h("div", { className: "home-row-text" }, [
+                h("div", { className: "home-row-title" }, e.name),
+                h("div", { className: "home-row-sub" }, sub),
+            ]),
+            h("span", { className: "material-symbols-rounded home-chev" }, "chevron_right"),
         ]);
     },
 
@@ -274,10 +346,10 @@ const HomePage = {
         ]);
     },
 
-    _sectionHead(title, showLink, onLink) {
+    _sectionHead(title, showLink, onLink, linkText = "See all") {
         return h("div", { className: "home-section-head" }, [
             h("h2", {}, title),
-            showLink ? h("button", { className: "home-link", type: "button", onClick: onLink }, "See all") : null,
+            showLink ? h("button", { className: "home-link", type: "button", onClick: onLink }, linkText) : null,
         ]);
     },
 

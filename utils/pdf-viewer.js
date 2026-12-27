@@ -135,6 +135,7 @@ const PdfViewer = {
             name: meta.name || "Document",
             blobs: [blob],
             storageId: meta.storageId,
+            onPage: meta.onPage,
             load: () => isPdf ? this._pdfSource(blob) : this._imageSource([blob]),
             isPdf,
         });
@@ -404,6 +405,7 @@ const PdfViewer = {
                     thumbs.scrollTop = active.offsetTop - 12;
             }
             if (memoryKey) self._pref(memoryKey, String(st.page));
+            opts.onPage?.(st.page, st.source.count);
         }
 
         function go(i, direction) {

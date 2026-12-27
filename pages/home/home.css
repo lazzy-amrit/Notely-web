@@ -132,3 +132,15 @@ html[data-theme="dark"] .home-hero { background: radial-gradient(120% 90% at 100
 @media (min-width: 900px) and (min-height: 640px) {
     .home-storage { display: none; }
 }
+
+/* Continue reading */
+.home-continue {
+    width: 100%; margin: 0 0 12px; display: flex; align-items: center; gap: 12px;
+    padding: 14px; border: 0; border-radius: 20px; cursor: pointer; text-align: left;
+    background: var(--surface); color: var(--text); font: inherit; box-shadow: var(--shadow-sm);
+}
+.home-continue:active { transform: scale(.992); }
+.home-continue-text { flex: 1; min-width: 0; }
+.home-continue-eyebrow { margin-bottom: 3px; font-size: .66rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--primary); }
+.home-continue-bar { margin-top: 8px; height: 5px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.home-continue-bar span { display: block; height: 100%; border-radius: 999px; background: var(--primary); }

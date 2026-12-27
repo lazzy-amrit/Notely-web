@@ -115,16 +115,19 @@ const CacheService = {
         return null;
     },
 
+    // Read every key BEFORE removing any: removing while walking
+    // localStorage by index can reorder it and skip entries.
+    _allKeys() {
+        return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(Boolean);
+    },
+
     invalidate(pathOrPrefix) {
         const prefix = String(pathOrPrefix || "");
         try {
             const userPrefix = `${APP_CACHE_VERSION}:${this._userScope()}:`;
-            for (let i = localStorage.length - 1; i >= 0; i--) {
-                const key = localStorage.key(i);
-                if (key && key.startsWith(userPrefix) && key.slice(userPrefix.length).startsWith(prefix)) {
-                    localStorage.removeItem(key);
-                }
-            }
+            this._allKeys()
+                .filter(key => key.startsWith(userPrefix) && key.slice(userPrefix.length).startsWith(prefix))
+                .forEach(key => localStorage.removeItem(key));
         } catch {}
     },
 
@@ -153,10 +156,9 @@ const CacheService = {
     clearAll() {
         try {
             const prefix = `${APP_CACHE_VERSION}:`;
-            for (let i = localStorage.length - 1; i >= 0; i--) {
-                const key = localStorage.key(i);
-                if (key?.startsWith(prefix)) localStorage.removeItem(key);
-            }
+            this._allKeys()
+                .filter(key => key.startsWith(prefix))
+                .forEach(key => localStorage.removeItem(key));
         } catch {}
     },
 };
