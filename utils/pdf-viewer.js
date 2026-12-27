@@ -191,13 +191,14 @@ const PdfViewer = {
             opts.isPdf ? button("dark_mode", "Night reading", () => toggleNight()) : null,
             button("fullscreen", "Full screen", () => fullscreen()),
         ].filter(Boolean));
+        const canShareFiles = !st.viewOnly && !!navigator.share && navigator.canShare?.({ files: [currentBlob()] });
         const header = h("header", { className: "dv-top" }, [
             button("arrow_back", "Back", () => close()),
             h("div", { className: "dv-heading" }, [title, subtitle]),
             desktopTools,
             opts.onDelete
                 ? button("delete", "Remove photo", () => { const i = st.page; close(); opts.onDelete(i); })
-                : !st.viewOnly && button("ios_share", "Share", () => share()),
+                : canShareFiles && button("ios_share", "Share", () => share()),
             opts.onDelete ? null : !st.viewOnly && button("download", "Download", () => download()),
         ].filter(Boolean));
 
@@ -528,7 +529,7 @@ const PdfViewer = {
         }
         async function share() {
             const file = new File([currentBlob()], fileName(), { type: opts.isPdf ? "application/pdf" : currentBlob().type });
-            if (!navigator.canShare?.({ files: [file] })) { download(); Toast.show("Sharing isn't supported here, so the file was downloaded"); return; }
+            if (!navigator.canShare?.({ files: [file] })) { download(); Toast.show("File sharing isn't available on this browser — downloaded instead."); return; }
             try { await navigator.share({ files: [file], title: opts.name }); }
             catch (err) { if (err?.name !== "AbortError") Toast.error("Couldn't share this file."); }
         }

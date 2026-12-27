@@ -184,6 +184,17 @@ const NotesPage = {
             }, [h("span", { className: "material-symbols-rounded" }, "visibility"), " Open PDF"]),
 
             canEdit ? h("button", {
+                className: "btn btn-soft btn-block", type: "button",
+                onClick: async () => {
+                    Sheet.close();
+                    try {
+                        const res = await SharingApi.createLink("note", note.id, { permission: "view" });
+                        this._openShareLinkSheet(note.name, res.token);
+                    } catch (err) { Toast.fromApiError(err); }
+                },
+            }, [h("span", { className: "material-symbols-rounded" }, "share"), " Share link"]) : null,
+
+            canEdit ? h("button", {
                 className: "btn btn-ghost btn-block", type: "button",
                 onClick: () => this._openEditSheet(note, onChanged),
             }, [h("span", { className: "material-symbols-rounded" }, "more_horiz"), " More — name & description"]) : null,
@@ -252,11 +263,39 @@ const NotesPage = {
         ]));
     },
 
+    _openShareLinkSheet(noteName, token) {
+        const shareUrl = `${location.origin}/share.html#/${encodeURIComponent(token)}`;
+        Sheet.open(h("div", {}, [
+            h("div", { className: "sheet-handle" }),
+            h("h3", { style: "margin-bottom:14px" }, "Share link"),
+            h("p", { className: "profile-meta", style: "margin-bottom:16px" }, `Link to share "${noteName}"`),
+            h("div", { className: "field", style: "margin-bottom:16px" }, [
+                h("label", {}, "Link"),
+                h("input", {
+                    type: "text",
+                    value: shareUrl,
+                    readonly: true,
+                    style: "width:100%;min-height:54px;border:2px solid var(--border);border-radius:var(--radius-md);background:var(--input-bg);padding:12px 16px;font-size:1rem;",
+                }),
+            ]),
+            h("button", {
+                className: "btn btn-primary btn-block", type: "button",
+                onClick: async () => {
+                    try {
+                        await navigator.clipboard.writeText(shareUrl);
+                        Toast.success("Link copied");
+                    } catch {
+                        Toast.error("Couldn't copy link.");
+                    }
+                },
+            }, "Copy link"),
+        ]));
+    },
+
     _confirmDeleteNote(note, onChanged) {
         confirmAction({
             title: "Delete this note?",
             message: `"${note.name}" and its PDF will be permanently removed.`,
-            confirmLabel: "Delete", danger: true,
             onConfirm: async () => {
                 await NotesApi.remove(note.id);
                 RecentDocs.removeWhere(e => e.noteId === note.id || e.storageId === note.storage_id);

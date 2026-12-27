@@ -315,7 +315,7 @@ const ProfilePage = {
 
     _deleteAccountStep2() {
         const passwordField = h("input", { type: "password", placeholder: "Enter your password" });
-        const confirmBtn = h("button", { className: "btn btn-danger btn-block", disabled: "true" }, "Permanently delete my account");
+        const confirmBtn = h("button", { className: "btn btn-danger btn-block", disabled: true }, "Permanently delete my account");
         passwordField.addEventListener("input", () => { confirmBtn.disabled = passwordField.value.length === 0; });
 
         confirmBtn.addEventListener("click", async () => {
