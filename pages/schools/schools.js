@@ -26,6 +26,7 @@ const SchoolsPage = {
         if (!params || params.length === 0) return this._renderList(container);
         const schoolId = params[0];
         if (params[1] === "members") return this._renderMembers(container, schoolId);
+        if (params[1] === "panel") return SchoolPanelPage.render(container, schoolId);
         if (params[1] === "classes") return this._renderSchool(container, schoolId);
 
         if (params[1] === "class" && params[2]) {
@@ -72,7 +73,7 @@ const SchoolsPage = {
         ]);
     },
 
-    _canManage(role) { return role === "Owner" || role === "Teacher"; },
+    _canManage(role) { return role === "Owner"; },
 
     // One short line for schools that have no description of their own.
     _roleHint(role) {
@@ -121,21 +122,23 @@ const SchoolsPage = {
                     : EmptyState({
                         icon: "school",
                         title: "You haven't joined a school yet",
-                        subtitle: "Create a school as a teacher, or join one with a code.",
+                        subtitle: "Join with the code from your school.",
                     }));
                 return;
             }
 
             mount(listWrap, ...mine.map(s => h("button", {
                 className: "entity-row", type: "button",
-                onClick: () => Router.go(`schools/${s.id}`),
+                onClick: () => Router.go(s.status === "approved" ? `schools/${s.id}` : "setup"),
             }, [
                 Avatar(s.name, s.profile_pic, "md"),
                 h("div", { className: "entity-copy" }, [
                     h("strong", {}, s.name),
-                    h("span", {}, s.description || this._roleHint(s.role)),
+                    h("span", {}, s.status !== "approved" ? (s.status === "rejected" ? "Not approved" : "Under review")
+                        : s.pending_requests ? `${s.pending_requests} new ${s.pending_requests === 1 ? "request" : "requests"}`
+                        : s.description || this._roleHint(s.role)),
                 ]),
-                h("span", { className: `role-chip role-chip-${String(s.role).toLowerCase()}` }, s.role),
+                h("span", { className: `role-chip role-chip-${String(s.role).toLowerCase()}` }, roleName(s.role)),
                 h("span", { className: "material-symbols-rounded entity-chevron" }, "chevron_right"),
             ])));
         };
@@ -187,29 +190,16 @@ const SchoolsPage = {
     },
 
     async _openCreateJoinSheet() {
-        const user = await Session.getUser();
-        const body = h("div", { className: "school-sheet" }, [
+        const role = (await Session.getUser())?.role;
+        // Admins register a school and teachers upload their ID on the setup screen.
+        if (role === "admin" || role === "teacher") { Router.go("setup"); return; }
+        const overlay = Sheet.open(h("div", { className: "school-sheet" }, [
             h("div", { className: "sheet-handle" }),
             h("div", { className: "sheet-kicker" }, "SCHOOLS"),
-            h("h3", {}, "Join or create a school"),
-            h("div", { className: "tab-row" }, [
-                h("button", { className: "tab-btn active", type: "button", dataset: { tab: "join" } }, "Join"),
-                user?.role === "teacher" ? h("button", { className: "tab-btn", type: "button", dataset: { tab: "create" } }, "Create") : null,
-            ].filter(Boolean)),
-            h("div", { id: "school-sheet-body" }),
-        ]);
-
-        const overlay = Sheet.open(body);
-        const tabs = qsa(".tab-btn", overlay);
-        const showJoin = () => mount(qs("#school-sheet-body", overlay), this._joinForm());
-        const showCreate = () => mount(qs("#school-sheet-body", overlay), this._createForm());
-
-        tabs.forEach(btn => btn.addEventListener("click", () => {
-            tabs.forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
-            btn.dataset.tab === "join" ? showJoin() : showCreate();
-        }));
-        showJoin();
+            h("h3", {}, "Join a school"),
+            this._joinForm(),
+        ]));
+        return overlay;
     },
 
     _joinForm() {
@@ -231,70 +221,7 @@ const SchoolsPage = {
         });
         return h("div", {}, [
             h("div", { className: "field" }, [h("label", {}, "Join code"), codeField]),
-            h("p", { className: "field-hint" }, "The join code is the only way into a school — ask an Owner or Teacher for it."),
-            btn,
-        ]);
-    },
-
-    // ---------------- CREATE: STEP 1 (school information) ----------------
-
-    _createForm() {
-        let iconFile = null;
-
-        const preview = h("div", { className: "icon-picker-ring" }, [
-            h("span", { className: "material-symbols-rounded" }, "add_a_photo"),
-        ]);
-        const fileInput = h("input", { type: "file", accept: "image/*", style: "display:none" });
-        const pickBtn = h("button", { className: "", type: "button" }, [
-            preview,
-            h("span", { className: "avatar-edit-badge" }, [h("span", { className: "material-symbols-rounded" }, "photo_camera")]),
-        ]);
-        pickBtn.addEventListener("click", () => fileInput.click());
-        fileInput.addEventListener("change", () => {
-            const file = fileInput.files?.[0];
-            if (!file) return;
-            iconFile = file;
-            mount(preview, h("img", { src: URL.createObjectURL(file), alt: "School icon" }));
-        });
-
-        const nameField = h("input", { placeholder: "e.g. Greenwood High" });
-        const addressField = h("input", { placeholder: "Street, city" });
-        const phoneField = h("input", { type: "tel", placeholder: "+91 90000 00000" });
-        const descField = h("textarea", { placeholder: "What is this school about?" });
-
-        const btn = h("button", { className: "btn btn-primary btn-block", type: "button" }, "Continue");
-        btn.addEventListener("click", async () => {
-            const name = nameField.value.trim();
-            if (!name) { Toast.error("School name is required"); nameField.focus(); return; }
-            btn.disabled = true; btn.textContent = "Creating...";
-            try {
-                const result = await SchoolsApi.create({
-                    name,
-                    description: descField.value.trim(),
-                    address: addressField.value.trim(),
-                    phone: phoneField.value.trim(),
-                });
-                const school = result?.school || {};
-                if (iconFile && school.id) {
-                    try { await SchoolsApi.uploadProfilePic(school.id, iconFile); }
-                    catch { Toast.error("School created, but the icon didn't upload"); }
-                }
-                Sheet.close();
-                SchoolsPage._openClassSetupSheet(school.id, school.name || name, school.join_code, 0, true);
-            } catch (err) {
-                Toast.fromApiError(err);
-                btn.disabled = false; btn.textContent = "Continue";
-            }
-        });
-
-        return h("div", {}, [
-            this._steps(1),
-            h("div", { className: "icon-picker" }, [pickBtn, fileInput]),
-            h("p", { className: "icon-picker-label" }, "Add a school icon"),
-            h("div", { className: "field" }, [h("label", {}, "School name"), nameField]),
-            h("div", { className: "field" }, [h("label", {}, "Address"), addressField]),
-            h("div", { className: "field" }, [h("label", {}, "Phone number"), phoneField]),
-            h("div", { className: "field" }, [h("label", {}, "Description"), descField]),
+            h("p", { className: "field-hint" }, "The join code is the only way into a school — ask your School Admin or a teacher for it."),
             btn,
         ]);
     },
@@ -500,10 +427,14 @@ const SchoolsPage = {
         // Summary card: who this school is, what you are in it, and (for
         // teachers) the join code with one-tap copy.
         const heroChips = [
-            role ? h("span", { className: `role-chip role-chip-${String(role).toLowerCase()}` }, role) : null,
+            role ? h("span", { className: `role-chip role-chip-${String(role).toLowerCase()}` }, roleName(role)) : null,
+            (role === "Owner" || role === "Teacher") ? h("button", {
+                className: "school-chip school-chip-code", type: "button",
+                onClick: e => { e.stopPropagation(); Router.go(`schools/${schoolId}/panel`); },
+            }, [h("span", { className: "material-symbols-rounded" }, "dashboard"), h("span", {}, "Panel")]) : null,
             h("span", { className: "school-chip" }, `${classes.length} ${classes.length === 1 ? "class" : "classes"}`),
         ];
-        if (canManage && info?.join_code) {
+        if (info?.join_code) {
             heroChips.push(h("button", {
                 className: "school-chip school-chip-code", type: "button", title: "Copy join code",
                 onClick: async (e) => {
@@ -698,7 +629,7 @@ const SchoolsPage = {
                 h("div", { className: "school-info-hero-copy" }, [
                     h("h2", {}, info.name),
                     role ? h("span", { className: "role-pill" }, [
-                        h("span", { className: "material-symbols-rounded" }, "verified"), role,
+                        h("span", { className: "material-symbols-rounded" }, "verified"), roleName(role),
                     ]) : null,
                 ].filter(Boolean)),
             ]),
@@ -1146,95 +1077,115 @@ const SchoolsPage = {
         mount(container, header, this._skeleton());
 
         let members = [];
-        let loadError = null;
         try { members = await SchoolsApi.members(schoolId); }
-        catch (err) { loadError = err; }
-
-        if (loadError) {
-            mount(container, header, EmptyState({ icon: "group", title: "Couldn't load members", subtitle: loadError.message }));
+        catch (err) {
+            mount(container, header, EmptyState({ icon: "group", title: "Couldn't load members", subtitle: err.message }));
             return;
         }
 
-        members.forEach(m => EntityCache.rememberUser({ id: m.id, username: m.username, name: m.full_name, profile_pic: m.profile_pic }));
+        const myId = (await Session.getUser())?.id;
+        const isAdmin = members.find(m => String(m.id) === String(myId))?.role === "Owner";
+        const reload = () => this._renderMembers(qs("#app-content"), schoolId);
 
-        const currentUserId = (await Session.getUser())?.id;
-        const myRole = members.find(m => String(m.id) === String(currentUserId))?.role;
-        const canManageRoles = myRole === "Owner" || myRole === "Teacher";
-        const assignableRoles = myRole === "Owner" ? ["Owner", "Teacher", "Helper", "Member"] : ["Teacher", "Helper", "Member"];
-
-        const list = members.length
-            ? h("div", { className: "card" }, members.map(m => {
-                const isSelf = String(m.id) === String(currentUserId);
-                return h("div", {
-                    className: "card-row", onClick: () => openProfilePreview({
-                        id: m.id, username: m.username, name: m.full_name, role: m.role, profile_pic: m.profile_pic,
-                    }, canManageRoles && !isSelf ? {
-                        canRemove: true,
-                        onRemove: (profile) => confirmAction({
-                            title: `Remove ${profile.name || profile.username}?`,
-                            message: "They will lose access to this school and its member resources.",
-                            confirmLabel: "Remove member", danger: true,
-                            onConfirm: async () => {
-                                try {
-                                    await SchoolsApi.removeMember(schoolId, profile.id);
-                                    Toast.success("Member removed");
-                                    Sheet.close();
-                                    this._renderMembers(qs("#app-content"), schoolId);
-                                } catch (err) { Toast.fromApiError(err); }
-                            },
-                        }),
-                    } : {}),
-                }, [
-                    Avatar(m.full_name || m.username, m.profile_pic, "sm"),
-                    h("div", { className: "card-row-text" }, [
-                        h("div", { className: "card-row-title" }, m.full_name || m.username),
-                        h("div", { className: "card-row-sub" }, `@${m.username}`),
-                    ]),
-                    canManageRoles && !isSelf
-                        ? h("button", {
-                            className: "member-role-btn", type: "button",
-                            onClick: (e) => { e.stopPropagation(); this._openRoleMenu(schoolId, m, assignableRoles); },
-                        }, [m.role, h("span", { className: "material-symbols-rounded" }, "expand_more")])
-                        : h("span", { className: `badge ${m.role === "Owner" ? "badge-owner" : "badge-role"}` }, m.role),
-                ]);
-            }))
-            : EmptyState({ icon: "group", title: "No members found" });
-
-        mount(container, header, list);
+        mount(container, header, MemberList(members.map(m => {
+            const name = m.full_name || m.username;
+            const isSelf = String(m.id) === String(myId);
+            const actions = [];
+            if (isAdmin && !isSelf && m.role !== "Owner") {
+                [["Teacher", "school"], ["Helper", "support_agent"], ["Member", "person"]]
+                    .filter(([role]) => role !== m.role)
+                    .forEach(([role, icon]) => actions.push({
+                        icon, label: `Make ${role.toLowerCase()}`,
+                        onSelect: async () => {
+                            try {
+                                await SchoolsApi.changeRole(schoolId, m.id, role);
+                                Toast.success(`${name} is now ${role}`);
+                                reload();
+                            } catch (err) { Toast.fromApiError(err); }
+                        },
+                    }));
+                if (m.role === "Teacher") {
+                    actions.push({ icon: "class", label: "Assign classes", onSelect: () => this._openAssignClasses(schoolId, m.id, name) });
+                }
+                actions.push({
+                    icon: "person_remove", label: "Remove from school", danger: true,
+                    onSelect: () => confirmAction({
+                        title: `Remove ${name}?`,
+                        message: "They will lose access to this school and its notes.",
+                        confirmLabel: "Remove member", danger: true,
+                        onConfirm: async () => {
+                            await SchoolsApi.removeMember(schoolId, m.id);
+                            Toast.success("Member removed");
+                            reload();
+                        },
+                    }),
+                });
+            }
+            return { id: m.id, name, username: m.username, profile_pic: m.profile_pic, bio: m.bio, role: m.role, isSelf, actions };
+        })));
     },
 
-    // Role menu — same action-tile sheet used across the app, same
-    // "backend is the source of truth" rule
-    // (only an Owner may assign Owner, so a Teacher never sees it).
-    _openRoleMenu(schoolId, member, assignableRoles) {
-        const roleCopy = { Owner: "Full control of the school", Teacher: "Can manage classes and members", Helper: "Can upload notes only", Member: "Regular school member" };
-        const roleIcon = { Owner: "workspace_premium", Teacher: "school", Helper: "support_agent", Member: "person" };
-        const options = assignableRoles.map(role => h("button", {
-            className: `action-tile role-option ${role === member.role ? "selected" : ""}`, type: "button",
-            onClick: async () => {
-                if (role === member.role) { Sheet.close(); return; }
+    // School Admin: tick the classes this teacher runs.
+    async _openAssignClasses(schoolId, userId, name) {
+        let data;
+        try { data = await SchoolsApi.panel(schoolId); }
+        catch (err) { Toast.fromApiError(err); return; }
+        const teaching = new Set(data.teaching?.[userId] || []);
+
+        const rows = data.classes.map(c => {
+            const box = h("input", { type: "checkbox" });
+            box.checked = teaching.has(c.id);
+            box.addEventListener("change", async () => {
+                box.disabled = true;
                 try {
-                    await SchoolsApi.changeRole(schoolId, member.id, role);
-                    Toast.success(`${member.full_name || member.username} is now ${role}`);
-                    Sheet.close();
-                    this._renderMembers(qs("#app-content"), schoolId);
-                } catch (err) { Toast.fromApiError(err); }
-            },
-        }, [
-            h("span", { className: "material-symbols-rounded" }, roleIcon[role] || "person"),
-            h("div", {}, [h("strong", {}, role), h("span", {}, roleCopy[role] || "")]),
-            role === member.role ? h("span", { className: "material-symbols-rounded role-selected" }, "check_circle") : null,
-        ]));
+                    await ClassesApi.changeMemberRole(schoolId, userId, c.name, c.section, box.checked ? "Teacher" : "Member");
+                } catch (err) { box.checked = !box.checked; Toast.fromApiError(err); }
+                box.disabled = false;
+            });
+            return h("label", { className: "member-row" }, [
+                h("div", { className: "member-row-copy" }, [h("strong", {}, `${c.name} ${c.section}`)]),
+                box,
+            ]);
+        });
+
         Sheet.open(h("div", { className: "role-sheet" }, [
             h("div", { className: "sheet-handle" }),
-            h("div", { className: "sheet-kicker" }, "ROLE MANAGEMENT"),
-            h("h3", {}, `Manage ${member.full_name || member.username}`),
-            h("p", { className: "profile-meta" }, `Currently ${member.role} in this school.`),
-            ...options,
+            h("h3", {}, `${name}'s classes`),
+            rows.length ? h("div", { className: "member-group" }, rows) : h("p", { className: "field-hint" }, "Add classes to the school first."),
         ]));
     },
 
-    // ---------------- CLASS MEMBERS (ALL SECTIONS, MERGED) ----------------
+    // Shared by the class rosters: who may change what.
+    async _classMembers(schoolId, className, section, rows, refresh) {
+        const myId = (await Session.getUser())?.id;
+        const schoolMembers = await SchoolsApi.members(schoolId).catch(() => []);
+        const schoolRole = id => schoolMembers.find(m => String(m.id) === String(id))?.role;
+        const amAdmin = schoolRole(myId) === "Owner";
+        const amTeacher = rows.some(m => String(m.id) === String(myId) && m.role === "Teacher");
+
+        return rows.map(m => {
+            const name = m.full_name || m.username;
+            const isSelf = String(m.id) === String(myId);
+            const theirs = schoolRole(m.id);
+            const manage = !isSelf && theirs !== "Owner" && (amAdmin || (amTeacher && theirs !== "Teacher"));
+            const roles = [["Helper", "support_agent"], ["Member", "person"]];
+            if (amAdmin && theirs === "Teacher") roles.unshift(["Teacher", "school"]);
+            return {
+                id: m.id, name, username: m.username, profile_pic: m.profile_pic, bio: m.bio, role: m.role, isSelf,
+                actions: manage ? roles.filter(([role]) => role !== m.role).map(([role, icon]) => ({
+                    icon, label: `Make class ${role.toLowerCase()}`,
+                    onSelect: async () => {
+                        try {
+                            await ClassesApi.changeMemberRole(schoolId, m.id, className, section, role);
+                            Toast.success(`${name} is now ${role}`);
+                            refresh();
+                        } catch (err) { Toast.fromApiError(err); }
+                    },
+                })) : [],
+            };
+        });
+    },
+
     // Reached from the class info card's "Members" row. Membership is
     // stored per section on the backend, but the user never picks one —
     // this fetches every section's roster in parallel and shows them as
@@ -1276,48 +1227,22 @@ const SchoolsPage = {
             return;
         }
 
-        let mySchoolRole = null;
-        try { const dash = await SchoolsApi.dashboard(); mySchoolRole = dash.find(s => String(s.id) === String(schoolId))?.role; }
-        catch { /* role controls just won't show if this fails */ }
-        const canManageRoles = this._canManage(mySchoolRole);
-        const currentUserId = (await Session.getUser())?.id;
-
         const refresh = () => this._renderAllClassMembers(qs("#app-content"), schoolId, className);
-
-        const memberRow = (m, sectionName) => {
-            const isSelf = String(m.id) === String(currentUserId);
-            return h("div", { className: "card-row" }, [
-                h("div", { className: "card-row-text" }, [
-                    h("div", { className: "card-row-title" }, `${m.full_name || m.username}${isSelf ? " (you)" : ""}`),
-                ]),
-                canManageRoles && !isSelf
-                    ? h("button", {
-                        className: "member-role-btn", type: "button",
-                        onClick: (e) => { e.stopPropagation(); this._openClassRoleMenu(schoolId, className, sectionName, m, refresh); },
-                    }, [m.role, h("span", { className: "material-symbols-rounded" }, "expand_more")])
-                    : h("span", { className: `badge ${m.role === "Owner" ? "badge-owner" : "badge-role"}` }, m.role),
-            ]);
-        };
-
         const withMembers = results.filter(r => r.members.length);
         if (!withMembers.length) {
             mount(container, header, EmptyState({ icon: "group", title: "No members found" }));
             return;
         }
 
-        const multiSection = sections.length > 1;
-        const blocks = withMembers.map(r => h("div", {}, [
-            multiSection ? h("div", { className: "section-label" }, [
-                h("span", {}, `${className} ${r.section}`),
-                h("span", {}, String(r.members.length)),
-            ]) : null,
-            h("div", { className: "card" }, r.members.map(m => memberRow(m, r.section))),
-        ].filter(Boolean)));
-
+        const blocks = await Promise.all(withMembers.map(async r => h("div", {}, [
+            h("div", { className: "section-label" }, [
+                h("span", {}, `Section ${r.section}`),
+                h("span", { className: "section-label-count" }, String(r.members.length)),
+            ]),
+            MemberList(await this._classMembers(schoolId, className, r.section, r.members, refresh), { labels: { Owner: "School Admin" } }),
+        ])));
         mount(container, header, ...blocks);
     },
-
-    // ---------------- CLASS MEMBERS (SINGLE SECTION) ----------------
 
     async _renderClassMembers(container, schoolId, className, section) {
         const header = h("div", { className: "app-header" }, [
@@ -1340,63 +1265,8 @@ const SchoolsPage = {
             return;
         }
 
-        // Class role management is a SCHOOL-level authority (Owner/Teacher
-        // of the school), matching the backend's own check.
-        let mySchoolRole = null;
-        try { const dash = await SchoolsApi.dashboard(); mySchoolRole = dash.find(s => String(s.id) === String(schoolId))?.role; }
-        catch { /* role controls just won't show if this fails */ }
-        const canManageRoles = this._canManage(mySchoolRole);
-        const currentUserId = (await Session.getUser())?.id;
-
-        const list = members.length
-            ? h("div", { className: "card" }, members.map(m => {
-                const isSelf = String(m.id) === String(currentUserId);
-                // Names and class roles only — a class roster is not a
-                // profile browser.
-                return h("div", { className: "card-row" }, [
-                    h("div", { className: "card-row-text" }, [
-                        h("div", { className: "card-row-title" }, `${m.full_name || m.username}${isSelf ? " (you)" : ""}`),
-                    ]),
-                    canManageRoles && !isSelf
-                        ? h("button", {
-                            className: "member-role-btn", type: "button",
-                            onClick: (e) => { e.stopPropagation(); this._openClassRoleMenu(schoolId, className, section, m); },
-                        }, [m.role, h("span", { className: "material-symbols-rounded" }, "expand_more")])
-                        : h("span", { className: `badge ${m.role === "Owner" ? "badge-owner" : "badge-role"}` }, m.role),
-                ]);
-            }))
-            : EmptyState({ icon: "group", title: "No members found" });
-
-        mount(container, header, list);
-    },
-
-    _openClassRoleMenu(schoolId, className, section, member, refresh) {
-        const doRefresh = refresh || (() => this._renderClassMembers(qs("#app-content"), schoolId, className, section));
-        const roleCopy = { Teacher: "Teaches this class", Helper: "Trusted class helper", Member: "Regular class member" };
-        const roleIcon = { Teacher: "school", Helper: "support_agent", Member: "person" };
-        const options = ["Teacher", "Helper", "Member"].map(role => h("button", {
-            className: `action-tile role-option ${role === member.role ? "selected" : ""}`, type: "button",
-            onClick: async () => {
-                if (role === member.role) { Sheet.close(); return; }
-                try {
-                    await ClassesApi.changeMemberRole(schoolId, member.id, className, section, role);
-                    Toast.success(`${member.full_name || member.username} is now ${role}`);
-                    Sheet.close();
-                    doRefresh();
-                } catch (err) { Toast.fromApiError(err); }
-            },
-        }, [
-            h("span", { className: "material-symbols-rounded" }, roleIcon[role]),
-            h("div", {}, [h("strong", {}, role), h("span", {}, roleCopy[role])]),
-            role === member.role ? h("span", { className: "material-symbols-rounded role-selected" }, "check_circle") : null,
-        ]));
-        Sheet.open(h("div", { className: "role-sheet" }, [
-            h("div", { className: "sheet-handle" }),
-            h("div", { className: "sheet-kicker" }, "CLASS ROLE"),
-            h("h3", {}, `Manage ${member.full_name || member.username}`),
-            h("p", { className: "profile-meta" }, `Currently ${member.role} in ${className} ${section}. Class roles don't affect their school role.`),
-            ...options,
-        ]));
+        const refresh = () => this._renderClassMembers(qs("#app-content"), schoolId, className, section);
+        mount(container, header, MemberList(await this._classMembers(schoolId, className, section, members, refresh)));
     },
 
     _classOrderKey(name) {

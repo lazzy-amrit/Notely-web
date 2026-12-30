@@ -281,9 +281,9 @@
 .entity-row.is-holding { transform: scale(.985); background: var(--surface-alt); }
 
 /* ---------------- TINY HOLD MENU (hold a subject) ---------------- */
-.tiny-menu-backdrop { position: fixed; inset: 0; z-index: 900; background: transparent; }
+.tiny-menu-backdrop { position: fixed; inset: 0; z-index: 1100; background: transparent; }
 .tiny-menu {
-    position: fixed; z-index: 901; min-width: 168px; padding: 6px;
+    position: fixed; z-index: 1101; min-width: 168px; padding: 6px;
     background: var(--surface); border: 1px solid var(--border);
     border-radius: 16px; box-shadow: var(--shadow-lg, 0 12px 32px rgba(0,0,0,.18));
     display: flex; flex-direction: column; gap: 2px;

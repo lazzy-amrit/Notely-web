@@ -6,25 +6,24 @@
 // ------------------------------------------------------------------
 
 const SharingApi = {
-    // POST /sharing/link  {item_type, item_id, permission, require_login, expires_at?}
+    // The backend reads these three from the query string, not a JSON body.
+    // (Sending a body was why "Share" failed.)
+
+    // POST /sharing/link
     createLink(item_type, item_id, { permission = "view", require_login = false, expires_at } = {}) {
-        const body = { item_type, item_id, permission, require_login };
-        if (expires_at) body.expires_at = expires_at;
-        return Api.post("/sharing/link", body);
+        const query = new URLSearchParams({ item_type, item_id, permission, require_login });
+        if (expires_at) query.set("expires_at", expires_at);
+        return Api.post(`/sharing/link?${query}`);
     },
 
-    // POST /sharing/user  {item_type, item_id, target_user_id, permission}
+    // POST /sharing/user
     shareWithUser(item_type, item_id, target_user_id, permission = "view") {
-        return Api.post("/sharing/user", {
-            item_type, item_id, target_user_id, permission,
-        });
+        return Api.post(`/sharing/user?${new URLSearchParams({ item_type, item_id, target_user_id, permission })}`);
     },
 
-    // POST /sharing/class  {item_type, item_id, target_class_id, permission}
+    // POST /sharing/class
     shareWithClass(item_type, item_id, target_class_id, permission = "view") {
-        return Api.post("/sharing/class", {
-            item_type, item_id, target_class_id, permission,
-        });
+        return Api.post(`/sharing/class?${new URLSearchParams({ item_type, item_id, target_class_id, permission })}`);
     },
 
     // GET /sharing/item/{item_type}/{item_id}  — list shares (owner only)

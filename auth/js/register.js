@@ -10,18 +10,10 @@ if (!role) {
 
 }
 
-const teacherFields = document.getElementById("teacherFields");
-
 const username = document.getElementById("username");
 const fullName = document.getElementById("name");
 const email = document.getElementById("email");
 const password = document.getElementById("password");
-
-const schoolName = document.getElementById("schoolName");
-const subjects = document.getElementById("subjects");
-const schoolPhone = document.getElementById("schoolPhone");
-const coordinator = document.getElementById("coordinator");
-const skipSchool = document.getElementById("skipSchool");
 
 const usernameStatus = document.getElementById("usernameStatus");
 
@@ -34,47 +26,6 @@ const togglePassword = document.getElementById("togglePassword");
 const backBtn = document.getElementById("backBtn");
 
 const emailError = document.getElementById("emailError");
-
-// ------------------------------------------------
-// Teacher Fields
-// ------------------------------------------------
-
-if (role === "teacher") {
-
-    teacherFields.style.display = "block";
-
-}
-
-// ------------------------------------------------
-// Skip School Information
-// ------------------------------------------------
-
-if (skipSchool) {
-
-    skipSchool.addEventListener("change", () => {
-
-        const skip = skipSchool.checked;
-
-        [
-            schoolName,
-            subjects,
-            schoolPhone,
-            coordinator
-        ].forEach(input => {
-
-            input.disabled = skip;
-
-            if (skip) {
-                input.value = "";
-            }
-
-        });
-
-        validateForm();
-
-    });
-
-}
 
 // ------------------------------------------------
 // Back Button
@@ -251,20 +202,6 @@ function validateForm() {
 
         /\d/.test(password.value);
 
-    if (role === "teacher" && !skipSchool.checked) {
-
-    valid =
-
-        valid &&
-
-        schoolName.value.trim() !== "" &&
-
-        subjects.value.trim() !== "" &&
-
-        schoolPhone.value.trim() !== "";
-
-}
-
     registerBtn.disabled = !valid;
 
     registerBtn.classList.toggle(
@@ -274,23 +211,8 @@ function validateForm() {
 
 }
 
-[
-fullName,
-email,
-schoolName,
-subjects,
-schoolPhone,
-coordinator
-
-].forEach(input=>{
-
-    if(!input) return;
-
-    input.addEventListener(
-        "input",
-        validateForm
-    );
-
+[fullName, email].forEach(input => {
+    input.addEventListener("input", validateForm);
 });
 
 // ------------------------------------------------
@@ -320,18 +242,6 @@ form.addEventListener("submit", async e => {
         role: role
 
     };
-
-    if (role === "teacher" && !skipSchool.checked) {
-
-    payload.school_name = schoolName.value.trim();
-
-    payload.subjects = subjects.value.trim();
-
-    payload.contact_number = schoolPhone.value.trim();
-
-    payload.incharge = coordinator.value.trim();
-
-}
 
     // Clear previous email error
     email.classList.remove("error");

@@ -13,11 +13,38 @@
 // ------------------------------------------------------------------
 
 const SchoolsApi = {
-    // POST /school/create {name, description, address, phone}
-    // -> {message, school:{id, name, join_code, ...}} so the UI can show
-    // the join code right after creation.
-    create({ name, description, address, phone }) {
-        return Api.post("/school/create", { name, description, address, phone });
+    // Admin accounts: register a school, or ask an existing one for access.
+    register(data) {
+        return Api.post("/school/register", data);
+    },
+
+    // Teacher accounts: join code + photo of the ID card.
+    async joinAsTeacher(joinCode, file) {
+        file = await FileCompression.compressImageForUpload(file, { maxDimension: 1600, quality: 0.8, maxBytes: 600 * 1024 });
+        const form = new FormData();
+        form.append("join_code", joinCode);
+        form.append("file", file);
+        return Api.upload("/school/join-teacher", form, { timeoutMs: 60000 });
+    },
+
+    onboardingStatus() {
+        return Api.get("/school/onboarding/status");
+    },
+
+    withdrawRequest(requestId) {
+        return Api.delete(`/school/requests/${requestId}`);
+    },
+
+    panel(schoolId) {
+        return Api.get(`/school/${schoolId}/panel`);
+    },
+
+    proofUrl(schoolId, requestId) {
+        return Api.get(`/school/${schoolId}/requests/${requestId}/proof`);
+    },
+
+    decideRequest(schoolId, requestId, approve) {
+        return Api.post(`/school/${schoolId}/requests/${requestId}`, { approve });
     },
 
     // PUT /school/{id} — Owner only, partial update of school details.

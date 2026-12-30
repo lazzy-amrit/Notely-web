@@ -398,3 +398,26 @@ body{
     }
 
 }
+
+/* ---------------- SCHOOL ADMIN (compact card under the two) ---------------- */
+
+.card.admin-card{
+    flex:0 0 auto;
+    flex-direction:row;
+    align-items:center;
+    justify-content:flex-start;
+    gap:14px;
+    width:100%;
+    padding:16px;
+    background:#FFF6E8;
+    color:var(--text);
+    font:inherit;
+    text-align:left;
+    cursor:pointer;
+}
+.card.admin-card::before{ display:none; }
+.admin-icon{ font-size:1.8rem; }
+.admin-copy{ display:flex; flex-direction:column; gap:2px; }
+.admin-copy small{ color:var(--muted); }
+.card.admin-card .check{ position:static; margin-left:auto; flex:0 0 34px; }
+html[data-theme="dark"] .card.admin-card{ background:var(--surface); }

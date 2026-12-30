@@ -10,6 +10,13 @@ const NAV_ITEMS = [
     { route: "profile", icon: "person", label: "Profile" },
 ];
 
+function isStudentAccount() {
+    try {
+        const role = (JSON.parse(localStorage.getItem("notely_user"))?.role || "").toLowerCase();
+        return !role || role === "student";
+    } catch { return true; }
+}
+
 function BottomNav(activeRoute) {
     const nav = h("nav", { className: "bottom-nav" }, [
         // Only visible in the desktop sidebar layout (styles/desktop.css)
@@ -19,7 +26,7 @@ function BottomNav(activeRoute) {
             h("img", { src: "assets/images/logo.png", alt: "" }),
             h("span", {}, "Notely"),
         ]),
-        ...NAV_ITEMS.map(item => h("button", {
+        ...NAV_ITEMS.filter(item => item.route !== "spaces" || isStudentAccount()).map(item => h("button", {
             className: `nav-item ${activeRoute === item.route ? "active" : ""}`,
             onClick: () => { if (activeRoute !== item.route) Router.go(item.route); },
         }, [

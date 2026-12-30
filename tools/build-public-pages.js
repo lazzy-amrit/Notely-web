@@ -44,15 +44,15 @@ const FAQ_HOME = [
     ["What is Notely?",
      "Notely, also known as Notely Edu, is a free notes app for schools. It organizes a school's classes, sections, subjects and chapters so teachers can share notes and PDFs, and students can find them in seconds."],
     ["Is Notely really free?",
-     `Yes. Creating an account is free and every account gets 100 MB of storage. If you need more space you can <a href="/free-notes-storage">read how storage works</a> or contact us.`],
+     `Yes. Creating an account is free, and students get 100 MB of storage. If you need more space you can <a href="/free-notes-storage">read how storage works</a> or contact us.`],
     ["How do students join their school?",
      "Ask your teacher for the school's join code, create a free Notely account, enter the code, and then join your class section. Joining a section is always something you choose to do."],
     ["Who can create a school on Notely?",
-     "Teachers. A teacher creates the school and sets up its classes, sections, subjects and chapters. Students join with a code and can't create schools."],
+     "School Admins. A School Admin registers the school, and it opens after the Notely team has checked it. Teachers and students join with the school code and can't register schools."],
     ["What kind of notes can I upload?",
      "PDF notes, or photos that Notely turns into a clean PDF for you. Notes are filed under the right class, subject and chapter, so they stay easy to find."],
-    ["How much storage do I get?",
-     "Every account gets 100 MB free. Your usage shows in the sidebar on desktop and on your profile on phones. You can delete files to free up space, or contact us if you need more."],
+    ["How much storage do students get?",
+     "Students get 100 MB free. Teachers and School Admins work with the school's shared 500 MB. Your usage shows in the sidebar on desktop and on your profile on phones. You can delete files to free up space, or contact us if you need more."],
     ["Does Notely work on phones?",
      "Yes. Notely is a web app that works in any modern browser on phones, tablets and computers, and you can add it to your home screen like an app. It also has a dark mode."],
     ["Is my data safe?",
@@ -112,8 +112,8 @@ const APP = {
     "@type": "SoftwareApplication", "@id": `${ORIGIN}/#app`, name: "Notely", alternateName: "Notely Edu",
     applicationCategory: "EducationalApplication", operatingSystem: "Any (web browser, installable on phones and desktops)",
     softwareVersion: "1.6", url: `${ORIGIN}/`, image: OG_IMAGE, inLanguage: "en-IN",
-    description: "A free notes app for schools: classes, sections, subjects, chapters and PDF notes in one place, with free storage for every account.",
-    featureList: ["Notes and PDFs organized by school, class and subject", "Chapter progress tracking", "Starred classes, subjects and notes", "Student spaces for personal and group files", "100 MB free storage per account", "Dark mode and installable web app"],
+    description: "A free notes app for schools: classes, sections, subjects, chapters and PDF notes in one place, with free storage for students.",
+    featureList: ["Notes and PDFs organized by school, class and subject", "Chapter progress tracking", "Starred classes, subjects and notes", "Student spaces for personal and group files", "100 MB free storage for students", "Dark mode and installable web app"],
     offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
     publisher: { "@id": `${ORIGIN}/#organization` },
 };
@@ -231,14 +231,14 @@ function homeBody() {
             <div class="hero-copy">
                 <span class="eyebrow"><span class="dot"></span>Notely Edu &middot; built for schools</span>
                 <h1>Every class note, <span class="grad">finally in one place.</span></h1>
-                <p class="lede">Notely is a free school notes app. Teachers share notes and PDFs by class and subject, chapters show what's been covered, and students find everything in seconds, with free storage for every account.</p>
+                <p class="lede">Notely is a free school notes app. Teachers share notes and PDFs by class and subject, chapters show what's been covered, and students find everything in seconds, with free storage for students.</p>
                 <div class="hero-ctas">
                     <a class="btn btn-primary btn-lg" href="/auth/register">${ic("arrow_forward")} Get started free</a>
                     <a class="btn btn-ghost btn-lg" href="/auth/login">I already have an account</a>
                 </div>
                 <ul class="hero-points">
                     <li>${ic("check_circle")} Free to start</li>
-                    <li>${ic("check_circle")} 100 MB free storage</li>
+                    <li>${ic("check_circle")} Student offer: 100 MB free</li>
                     <li>${ic("check_circle")} Phone, tablet &amp; desktop</li>
                 </ul>
             </div>
@@ -254,7 +254,7 @@ function homeBody() {
             <div class="strip-item">${ic("school")}<div><b>Real school structure</b><span>Classes, sections, subjects</span></div></div>
             <div class="strip-item">${ic("menu_book")}<div><b>PDF notes</b><span>Filed where they belong</span></div></div>
             <div class="strip-item">${ic("fact_check")}<div><b>Chapter progress</b><span>See what's covered</span></div></div>
-            <div class="strip-item">${ic("cloud")}<div><b>Free storage</b><span>100 MB per account</span></div></div>
+            <div class="strip-item">${ic("cloud")}<div><b>Student offer</b><span>100 MB free</span></div></div>
         </div>
     </section>
 
@@ -266,7 +266,7 @@ function homeBody() {
                 <p>No more notes lost in group chats, photo galleries and five different apps.</p>
             </div>
             <div class="steps">
-                <div class="step"><h3>Create or join a school</h3><p>Teachers create the school and its classes. Students join with a code from their teacher and pick their class section.</p></div>
+                <div class="step"><h3>Create or join a school</h3><p>A School Admin registers the school. Teachers and students join with its code, and students pick their class section.</p></div>
                 <div class="step"><h3>Share notes by subject</h3><p>Upload PDFs, or turn photos into a clean PDF, and file them under the right class, subject and chapter.</p></div>
                 <div class="step"><h3>Find, star and track</h3><p>Students open the right note in seconds, star what they need again and see which chapters are done.</p></div>
             </div>
@@ -307,7 +307,7 @@ function homeBody() {
                 <article class="bento-card b-third">
                     <div class="bento-icon coral">${ic("cloud")}</div>
                     <h3>Free storage, always visible</h3>
-                    <p>100 MB for every account, with a Drive-style meter so you always know what's left.</p>
+                    <p>100 MB free for every student, with a Drive-style meter so you always know what's left.</p>
                 </article>
                 <article class="bento-card b-half">
                     <div class="bento-icon">${ic("devices")}</div>
@@ -358,7 +358,7 @@ function homeBody() {
                     <p>A shared notes workspace that mirrors how your school works.</p>
                     <ul>
                         <li>${ic("check_circle")}School, class, section and subject structure</li>
-                        <li>${ic("check_circle")}Roles for owners, teachers and helpers</li>
+                        <li>${ic("check_circle")}Roles for School Admins, teachers and helpers</li>
                         <li>${ic("check_circle")}Students join with a simple code</li>
                     </ul>
                     <a class="aud-link" href="/for-schools">See Notely for schools ${ic("arrow_forward")}</a>
@@ -372,7 +372,7 @@ function homeBody() {
             <div class="storage-panel">
                 <div>
                     <span class="eyebrow"><span class="dot"></span>Free notes storage</span>
-                    <h2 id="storage-title">100 MB of free storage for every account</h2>
+                    <h2 id="storage-title">100 MB of free storage for students</h2>
                     <p>Keep your school notes, PDFs and study files in one place. No credit card, no trial that expires.</p>
                     <ul>
                         <li>${ic("check_circle")}See used and remaining space at any time</li>
@@ -426,60 +426,60 @@ const AUDIENCE_PAGES = [
                 ${card("star", "amber", "Star what matters", "Pin classes, subjects and notes you'll need again and reach them from your home screen.")}
                 ${card("fact_check", "teal", "See chapter progress", "Know which chapters your teacher has completed and which are still in progress.")}
                 ${card("folder_shared", "blue", "Keep your own files", "Student Spaces give you folders for revision material, or for a study group.")}
-                ${card("cloud", "coral", "Free storage", "Every account gets 100 MB free, with a meter that shows what's left.")}
+                ${card("cloud", "coral", "Free storage", "Students get 100 MB free, with a meter that shows what's left.")}
                 ${card("devices", "", "Phone first", "Works in any browser, can be added to your home screen, and has a dark mode.")}
             </div>
             <h2>Get started in three steps</h2>
             <ul>
                 <li><strong>Create a free account</strong> with your email.</li>
-                <li><strong>Join your school</strong> using the join code your teacher shares.</li>
+                <li><strong>Join your school</strong> using the join code your school shares.</li>
                 <li><strong>Pick your class section</strong> and open your subjects.</li>
             </ul>
             <div class="hero-ctas"><a class="btn btn-primary btn-lg" href="/auth/register">Create your free account</a></div>
             <div class="related"><a href="/for-teachers">For teachers ${ic("chevron_right")}</a><a href="/for-schools">For schools ${ic("chevron_right")}</a><a href="/free-notes-storage">Free storage ${ic("chevron_right")}</a></div>`,
         faq: [
-            ["Do I need my teacher to set things up first?", "Yes. A teacher creates the school and its classes. Once they share the join code, you can sign up and join in under a minute."],
-            ["Is Notely free for students?", "Yes. Notely is free to use and every account gets 100 MB of storage."],
+            ["Do I need my teacher to set things up first?", "Your school needs to be on Notely first. A School Admin registers it and sets up the classes. Once you have the join code, you can sign up and join in under a minute."],
+            ["Is Notely free for students?", "Yes. Notely is free to use and students get 100 MB of storage."],
             ["Can I use Notely on my phone?", "Yes. It works in any modern phone browser and can be added to your home screen like an app."],
         ],
     },
     {
         file: "for-teachers.html", path: "/for-teachers", name: "For teachers",
         title: "Notely for Teachers: Share Class Notes & PDFs Easily",
-        description: "Create your school on Notely, organize classes, subjects and chapters, and share notes and PDFs with your students in one place. Free for teachers.",
+        description: "Join your school on Notely, organize your classes, subjects and chapters, and share notes and PDFs with your students in one place. Free for teachers.",
         eyebrow: "Notely for teachers", h1: "Share class notes with your students, without the chaos",
         lede: "Upload a note once and it reaches the right class, filed under the right subject and chapter, instead of living in a dozen chats.",
         body: () => `
             <h2>Built around how you already teach</h2>
-            <p>Notely mirrors a real school: <strong>school, classes, sections, subjects, chapters, notes</strong>. You don't have to invent a folder system. Create the structure once, then add notes as you teach.</p>
+            <p>Notely mirrors a real school: <strong>school, classes, sections, subjects, chapters, notes</strong>. You don't have to invent a folder system. Your School Admin sets up the classes and assigns them to you, then you add notes as you teach.</p>
             <h2>What you can do as a teacher</h2>
             <div class="card-grid three">
-                ${card("school", "", "Create your school", "Set up your school with its classes and sections, then share the join code with students.")}
+                ${card("school", "", "Join your school", "Sign up as a teacher and send a photo of your ID card. Your School Admin approves you.")}
                 ${card("upload_file", "coral", "Upload notes and PDFs", "Post PDFs straight to a subject, or turn photos of handwritten notes into a clean PDF.")}
                 ${card("fact_check", "teal", "Track chapter progress", "Mark chapters complete or in progress so students always know where the class is.")}
-                ${card("groups", "blue", "Manage roles", "Owners, teachers and helpers each get the right level of access to the school.")}
+                ${card("groups", "blue", "Your teacher panel", "See your classes, their students and notes, and manage class roles in one place.")}
                 ${card("menu_book", "amber", "Stay organized", "Every subject's material stays in one predictable place, term after term.")}
-                ${card("cloud", "", "Free storage", "100 MB free per account, with a clear meter and an easy way to ask for more.")}
+                ${card("cloud", "", "School storage", "Class notes go into your school's shared 500 MB, so they never use a personal limit.")}
             </div>
             <h2>Get your class set up</h2>
             <ul>
-                <li><strong>Create a free teacher account</strong> and register your school.</li>
-                <li><strong>Add classes, sections and subjects</strong> in a few minutes.</li>
-                <li><strong>Share the join code</strong> so students can join their class section.</li>
+                <li><strong>Create a free teacher account</strong> and enter your school's join code with a photo of your ID card.</li>
+                <li><strong>Wait for approval.</strong> Your School Admin checks your ID and assigns your classes.</li>
+                <li><strong>Add subjects</strong> to your classes and let students join their section.</li>
                 <li><strong>Upload your first note</strong> and mark the chapter as in progress.</li>
             </ul>
             <div class="hero-ctas"><a class="btn btn-primary btn-lg" href="/auth/register">Create your free account</a></div>
             <div class="related"><a href="/for-students">For students ${ic("chevron_right")}</a><a href="/for-schools">For schools ${ic("chevron_right")}</a><a href="/free-notes-storage">Free storage ${ic("chevron_right")}</a></div>`,
         faq: [
-            ["Can any teacher create a school?", "Teachers can create schools; student accounts can't. The person who creates a school becomes its Owner."],
+            ["Can a teacher register a school?", "No. Only a School Admin account can register a school. Teachers join with the school code, and a teacher account can't be turned into a School Admin."],
             ["What file types can I upload?", "PDF notes are the main format. You can also upload photos and Notely converts them into a PDF."],
-            ["How do students get into my class?", "Share your school's join code. Students enter it, then join their class section themselves."],
+            ["How do students get into my class?", "Students enter your school's join code, then join their class section themselves."],
         ],
     },
     {
         file: "for-schools.html", path: "/for-schools", name: "For schools",
         title: "Notely for Schools: A Digital Notes Workspace",
-        description: "Give your whole school one organized place for class notes. Notely mirrors school, class, section and subject, with roles for owners, teachers and helpers.",
+        description: "Give your whole school one organized place for class notes. Notely mirrors school, class, section and subject, with roles for School Admins, teachers and helpers.",
         eyebrow: "Notely for schools", h1: "A shared notes workspace for your whole school",
         lede: "Notely turns scattered class material into one organized library that follows your school's own structure.",
         body: () => `
@@ -487,37 +487,37 @@ const AUDIENCE_PAGES = [
             <p>Every school on Notely follows the same simple hierarchy: <strong>School &rarr; Classes &rarr; Sections &rarr; Subjects &rarr; Chapters &rarr; Notes</strong>. Staff and students already think this way, so there is nothing new to learn.</p>
             <div class="card-grid three">
                 ${card("account_tree", "", "Familiar structure", "Classes, sections, subjects and chapters mirror the way timetables and syllabi are organized.")}
-                ${card("groups", "blue", "Clear roles", "Owner, Teacher, Helper and Member roles keep the right people in charge of the right things.")}
+                ${card("groups", "blue", "Clear roles", "School Admin, Teacher, Helper and Member roles keep the right people in charge of the right things.")}
                 ${card("key", "amber", "Join with a code", "Students join using a school code and then choose their own class section.")}
                 ${card("menu_book", "coral", "One library", "Notes stay with the school, organized by subject, instead of disappearing into personal devices.")}
-                ${card("cloud", "teal", "Storage that's clear", "Free storage per account with a visible meter. Ask us if you need more.")}
+                ${card("cloud", "teal", "Storage that's clear", "500 MB of shared storage for class notes, with a visible meter. Email us if you need more.")}
                 ${card("devices", "", "Any device", "Works in a browser on phones, tablets and computers. Nothing to install or maintain.")}
             </div>
             <h2>Start small, grow when it works</h2>
-            <p>Most schools begin with one teacher and one class: create the school, add a class, upload a few notes and invite the students. When it works for that class, add more subjects and teachers.</p>
+            <p>A School Admin registers the school with its code, name, official email, phone number, student count and location. The Notely team checks the details, and may call, before it opens. Schools in India only for now. Then add a class, approve your teachers and invite the students.</p>
             <p>Have questions about rolling Notely out at your school? Email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> and we'll help you get set up.</p>
             <div class="hero-ctas"><a class="btn btn-primary btn-lg" href="/auth/register">Set up your school</a><a class="btn btn-ghost btn-lg" href="/support">Talk to us</a></div>
             <div class="related"><a href="/for-teachers">For teachers ${ic("chevron_right")}</a><a href="/for-students">For students ${ic("chevron_right")}</a><a href="/about">About Notely ${ic("chevron_right")}</a></div>`,
         faq: [
-            ["What does a school need to get started?", "One teacher with a free Notely account. They create the school, add classes and sections, and share the join code."],
-            ["Can several teachers share one school?", "Yes. A school can have several teachers and helpers, each with their own role."],
+            ["What does a school need to get started?", "A free School Admin account and the school's details. After the Notely team approves the school, the admin adds classes and sections and shares the join code."],
+            ["Can several teachers share one school?", "Yes. A school can have several teachers, helpers and School Admins, each with their own role."],
             ["Where can we ask about a school-wide rollout?", `Email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>. We're happy to help.`],
         ],
     },
     {
         file: "free-notes-storage.html", path: "/free-notes-storage", name: "Free notes storage",
-        title: "Free Notes Storage for Students & Teachers | Notely",
-        description: "Every Notely account includes 100 MB of free storage for school notes and PDFs. See what counts, how to check your usage and how to make your space last.",
-        eyebrow: "Free notes storage", h1: "Free storage for all your school notes",
-        lede: "Every Notely account gets 100 MB of storage for notes, PDFs and study files. No payment details, no expiry.",
+        title: "Free Notes Storage for Students | Notely",
+        description: "Students get 100 MB of free storage on Notely, and each school gets 500 MB for class notes. See what counts and how to check your usage.",
+        eyebrow: "Free notes storage", h1: "Free storage for students",
+        lede: "Student offer: 100 MB of free storage for your own PDFs and study files. No payment details, no expiry.",
         body: () => `
             <h2>What you get</h2>
-            <p>Each account includes <strong>100 MB of free storage</strong>. As a rough guide, that's about one hundred 1 MB PDF notes, and text-based PDFs are usually much smaller than scanned pages.</p>
+            <p>Every student gets <strong>100 MB of free storage</strong>. As a rough guide, that's about one hundred 1 MB PDFs, and text-based PDFs are usually much smaller than scanned pages. Teachers and School Admins don't have personal storage. Each school has <strong>500 MB of shared storage</strong> for class notes.</p>
             <h2>What counts toward your storage</h2>
             <ul>
-                <li><strong>Notes and PDFs</strong> you upload to your school's classes and subjects.</li>
-                <li><strong>Files in your Student Spaces</strong>, such as revision material.</li>
-                <li>Profile pictures and school logos do <strong>not</strong> count.</li>
+                <li><strong>Your own storage:</strong> files in your Student Spaces, such as revision material.</li>
+                <li><strong>Your school's storage:</strong> notes and PDFs uploaded to its classes and subjects.</li>
+                <li>Profile pictures, school logos and teacher ID photos do <strong>not</strong> count.</li>
             </ul>
             <h2>See how much you've used</h2>
             <p>On a computer, a storage meter sits at the bottom of the sidebar, like a cloud drive. On a phone, open your <strong>Profile</strong> to see used space, free space and your file count. The meter turns amber when you're running low and red when you're almost full.</p>
@@ -528,11 +528,11 @@ const AUDIENCE_PAGES = [
                 <li>Keep one clean copy of each note instead of several versions.</li>
             </ul>
             <h2>Need more space?</h2>
-            <p>If you run out, use the <strong>Get more storage</strong> button in the app, or email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> with your username and tell us what you need.</p>
+            <p>If you run out, use the <strong>Get more storage</strong> button in the app, or email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> with your username and tell us what you need. School Admins can email us from the school panel.</p>
             <div class="hero-ctas"><a class="btn btn-primary btn-lg" href="/auth/register">Get 100 MB free</a></div>
             <div class="related"><a href="/for-students">For students ${ic("chevron_right")}</a><a href="/for-teachers">For teachers ${ic("chevron_right")}</a><a href="/#faq">FAQ ${ic("chevron_right")}</a></div>`,
         faq: [
-            ["Is the 100 MB limit per school or per person?", "It's per account. Every person gets their own 100 MB."],
+            ["Is the 100 MB limit per school or per person?", "The 100 MB is per student. The school's 500 MB for class notes is separate."],
             ["What happens when my storage is full?", "You can't upload new files until you delete some or ask us for more space. Everything you've already stored stays available."],
             ["Does deleting a file give the space back?", "Yes. Deleting a file frees its space straight away and the meter updates."],
         ],
@@ -604,7 +604,7 @@ function legalPage(key, content) {
             </nav>
             <article class="legal-card">
                 <h1>${esc(data.title)}</h1>
-                <p class="legal-updated">Last updated: August 2026</p>
+                <p class="legal-updated">Last updated: 30 December 2026</p>
                 ${data.intro ? `<p class="legal-intro">${esc(data.intro)}</p>` : ""}
                 ${sections}
             </article>
@@ -699,7 +699,7 @@ function build() {
 <link rel="preload" as="image" href="/assets/images/shots/app-home.webp" type="image/webp" fetchpriority="high">`;
     pages.push({
         file: "index.html", extraHead: loginRedirect,
-        parts: { schema: homeSchema, body: `${nav()}\n${homeBody()}`, meta: { title: "Notely: Free School Notes App for Classes, Subjects & PDFs", description: "Notely (Notely Edu) is a free school notes app. Teachers share class notes and PDFs by subject, students find them fast, and every account gets free storage.", p: "/" } },
+        parts: { schema: homeSchema, body: `${nav()}\n${homeBody()}`, meta: { title: "Notely: Free School Notes App for Classes, Subjects & PDFs", description: "Notely (Notely Edu) is a free school notes app. Teachers share class notes and PDFs by subject, students find them fast, and students get free storage.", p: "/" } },
     });
     AUDIENCE_PAGES.forEach(p => pages.push({ file: p.file, parts: innerPage(p) }));
     LEGAL.forEach(([key, , file]) => pages.push({ file, parts: legalPage(key, policies) }));

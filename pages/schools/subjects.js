@@ -145,7 +145,7 @@ const SchoolSubjectsPage = {
                     h("strong", {}, label),
                     h("span", {}, count === null
                         ? "Tap for members"
-                        : `${count} ${count === 1 ? "member" : "members"}${isMember && role ? ` · You're ${role}` : ""}`),
+                        : `${count} ${count === 1 ? "member" : "members"}${isMember && role ? ` · You're ${roleName(role)}` : ""}`),
                 ]),
             ]),
             !myClass || isMember ? null : Membership.button(ctx, myClass, () => repaint?.(), {}),
@@ -159,7 +159,6 @@ const SchoolSubjectsPage = {
     async _openClassCard(ctx, myClass, repaint) {
         const { schoolId, className, section } = ctx;
         const myRole = myClass?.role || null;
-        const canManageRoles = myRole === "Owner" || myRole === "Teacher";
         const listWrap = h("div", { className: "class-member-list" }, [
             h("div", { className: "skeleton skeleton-line" }),
         ]);
@@ -169,7 +168,7 @@ const SchoolSubjectsPage = {
             h("div", { className: "sheet-kicker" }, "CLASS"),
             h("h3", {}, `${className} ${section}`),
             h("p", { className: "sheet-copy" }, Membership.isMember(myClass)
-                ? `You're ${myRole || "a Member"} in this section.`
+                ? `You're ${myRole ? roleName(myRole) : "a Member"} in this section.`
                 : "You haven't joined this section yet."),
             h("div", { className: "section-label" }, [h("span", {}, "Members")]),
             listWrap,
@@ -186,64 +185,8 @@ const SchoolSubjectsPage = {
             return;
         }
 
-        const currentUserId = (await Session.getUser())?.id;
-        const paint = () => mount(listWrap, ...(members.length ? members.map(m => {
-            const isSelf = String(m.id) === String(currentUserId);
-            return h("div", { className: "class-member-row" }, [
-                h("div", { className: "class-member-name" }, [
-                    h("strong", {}, m.full_name || m.username),
-                    isSelf ? h("span", {}, "You") : null,
-                ].filter(Boolean)),
-                canManageRoles && !isSelf
-                    ? h("button", {
-                        className: "member-role-btn", type: "button",
-                        onClick: () => this._openClassRoleSheet(ctx, m, () => {
-                            Sheet.close();
-                            this._openClassCard(ctx, myClass, repaint);
-                        }),
-                    }, [m.role, h("span", { className: "material-symbols-rounded" }, "expand_more")])
-                    : h("span", { className: `badge ${m.role === "Owner" ? "badge-owner" : "badge-role"}` }, m.role),
-            ]);
-        }) : [h("p", { className: "field-hint" }, "No members yet.")]));
-
-        paint();
-    },
-
-    // Class roles: Teacher, Helper or Member. Owner is the school owner's
-    // role and is never handed out here (the backend refuses it too).
-    // A Helper can upload and delete notes — nothing else.
-    _openClassRoleSheet(ctx, member, onDone) {
-        const { schoolId, className, section } = ctx;
-        const roleCopy = {
-            Teacher: "Manages subjects, notes and roles",
-            Helper: "Can upload and delete notes only",
-            Member: "Read only",
-        };
-        const roleIcon = { Teacher: "school", Helper: "support_agent", Member: "person" };
-
-        const options = ["Teacher", "Helper", "Member"].map(role => h("button", {
-            className: `action-tile role-option ${role === member.role ? "selected" : ""}`, type: "button",
-            onClick: async () => {
-                if (role === member.role) { Sheet.close(); return; }
-                try {
-                    await ClassesApi.changeMemberRole(schoolId, member.id, className, section, role);
-                    Toast.success(`${member.full_name || member.username} is now ${role}`);
-                    onDone?.();
-                } catch (err) { Toast.fromApiError(err); }
-            },
-        }, [
-            h("span", { className: "material-symbols-rounded" }, roleIcon[role]),
-            h("div", {}, [h("strong", {}, role), h("span", {}, roleCopy[role])]),
-            role === member.role ? h("span", { className: "material-symbols-rounded role-selected" }, "check_circle") : null,
-        ].filter(Boolean)));
-
-        Sheet.open(h("div", { className: "role-sheet" }, [
-            h("div", { className: "sheet-handle" }),
-            h("div", { className: "sheet-kicker" }, "CLASS ROLE"),
-            h("h3", {}, member.full_name || member.username),
-            h("p", { className: "profile-meta" }, `Currently ${member.role} in ${className} ${section}.`),
-            ...options,
-        ]));
+        const refresh = () => { Sheet.close(); this._openClassCard(ctx, myClass, repaint); };
+        mount(listWrap, MemberList(await SchoolsPage._classMembers(schoolId, className, section, members, refresh)));
     },
 
     // One subject at a time — a name (never a comma-separated list) and an

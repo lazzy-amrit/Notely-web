@@ -21,7 +21,7 @@ const ProfilePage = {
             this._avatarWithUpload(user),
             h("h2", { style: "margin-top:6px" }, user?.name || user?.username || "Notely user"),
             h("p", { className: "profile-username" }, `@${user?.username || ""}`),
-            user?.role ? h("div", { className: "profile-role-line" }, [h("span", { className: "material-symbols-rounded" }, "verified_user"), h("span", { className: "badge badge-role" }, user.role)]) : null,
+            user?.role ? h("div", { className: "profile-role-line" }, [h("span", { className: "material-symbols-rounded" }, "verified_user"), h("span", { className: "badge badge-role" }, user.role === "admin" ? "School Admin" : user.role)]) : null,
             user?.bio ? h("p", { className: "profile-meta profile-bio" }, user.bio) : null,
             h("button", { className: "btn btn-ghost btn-sm", style: "margin-top:16px", onClick: () => this._openEditProfile(user) }, "Edit profile"),
         ]);
@@ -108,7 +108,7 @@ const ProfilePage = {
     _openEditProfile(user) {
         const nameField = h("input", { value: user?.name || "" });
         const usernameField = h("input", { value: user?.username || "" });
-        const bioField = h("textarea", { placeholder: "A short bio" }, );
+        const bioField = h("textarea", { placeholder: "A short bio (max 300 characters)", maxlength: "300" });
         bioField.value = user?.bio || "";
 
         const teacher = user?.teacher_profile;

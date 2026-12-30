@@ -19,6 +19,12 @@ function h(tag, props = {}, children = []) {
             el.setAttribute(key, value);
         }
     }
+    // Text limits (the backend enforces the same): 100 everywhere, unless
+    // the field sets its own maxlength, as the bio does.
+    if (!props?.maxlength) {
+        const type = props?.type || "text";
+        if (tag === "textarea" || (tag === "input" && (type === "text" || type === "search"))) el.maxLength = 100;
+    }
     // Children may be nodes, strings, numbers or nested arrays. Anything
     // that isn't a real Node (numbers were crashing appendChild with
     // "parameter 1 is not of type 'Node'") is coerced to a text node.

@@ -24,7 +24,7 @@
 //   - API calls and anything cross-origin we don't know: never touched.
 // ------------------------------------------------------------------
 
-const CACHE_VERSION = "v0.0.8.8";
+const CACHE_VERSION = "v0.0.9.0";
 const SHELL_CACHE = `notely-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = "notely-runtime-v1";
 const MAX_RUNTIME_ENTRIES = 120;
@@ -78,6 +78,11 @@ const PRECACHE_URLS = [
     "components/storage-meter.css",
     "components/confirm.js",
     "components/tiny-menu.js",
+    "components/member-list.js",
+    "styles/school.css",
+    "pages/schools/panel.js",
+    "pages/setup/setup.js",
+    "assets/data/india.json",
     "components/profile-preview.js",
     "components/bottom-nav.js",
     "pages/home/home.js",

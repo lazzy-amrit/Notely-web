@@ -10,13 +10,13 @@
         content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     <title>Create Your Free Notely Account | Notely</title>
-    <meta name="description" content="Create a free Notely account to join your school, find class notes and PDFs by subject, and get 100 MB of free storage. Takes about a minute.">
+    <meta name="description" content="Create a free Notely account to join your school, and find class notes and PDFs by subject. Students get 100 MB of free storage. Takes about a minute.">
     <link rel="canonical" href="https://notely-edu.pages.dev/auth/register">
     <meta name="robots" content="index,follow">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Notely">
     <meta property="og:title" content="Create Your Free Notely Account">
-    <meta property="og:description" content="Join your school on Notely: class notes, PDFs and 100 MB of free storage.">
+    <meta property="og:description" content="Join your school on Notely: class notes and PDFs, with 100 MB free for students.">
     <meta property="og:url" content="https://notely-edu.pages.dev/auth/register">
     <meta property="og:image" content="https://notely-edu.pages.dev/assets/images/og-image.jpg">
     <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -116,6 +116,7 @@
                 <input
                     type="text"
                     id="name"
+                    maxlength="100"
                     placeholder="Your full name">
 
             </div>
@@ -133,6 +134,7 @@
                 <input
                     type="email"
                     id="email"
+                    maxlength="254"
                     placeholder="example@email.com">
                 <small id="emailError"></small>
 
@@ -197,99 +199,6 @@
     </div>
 
 </div>
-            <!-- Teacher Only -->
-
-            <section
-                id="teacherFields">
-
-              <div class="teacher-header">
-
-    <h3>
-
-        School Information
-
-    </h3>
-
-    <label class="skip-school">
-
-        <input
-            type="checkbox"
-            id="skipSchool">
-
-        <span>
-
-            Skip for now
-
-        </span>
-
-    </label>
-
-</div>
-
-                <div class="input-group">
-
-                    <label>
-
-                        School Name
-
-                    </label>
-
-                    <input
-                        type="text"
-                        id="schoolName"
-                        placeholder="ABC Public School">
-
-                </div>
-
-                <div class="input-group">
-
-                    <label>
-
-                        Subjects You Teach
-
-                    </label>
-
-                    <input
-                        type="text"
-                        id="subjects"
-                        placeholder="Math, Science">
-
-                </div>
-
-                <div class="input-group">
-
-                    <label>
-
-                        School Phone
-
-                    </label>
-
-                    <input
-                        type="tel"
-                        id="schoolPhone"
-                        placeholder="+91 98765 43210">
-
-                </div>
-
-                <div class="input-group">
-
-                    <label>
-
-                        School Coordinator
-
-                        <span>(Optional)</span>
-
-                    </label>
-
-                    <input
-                        type="text"
-                        id="coordinator"
-                        placeholder="Leave empty if none">
-
-                </div>
-
-            </section>
-
             <small id="registerError" class="form-error"></small>
 
             <p class="legal-note">

@@ -232,41 +232,54 @@ const SpacesPage = {
         Sheet.open(details, { kind: "modal" });
         try {
             const data = await SpacesApi.members(spaceId);
-            const members = data.members || [];
-            mount(list, ...(members.length ? members.map(member => h("div", { className: "space-member-row", role: "button", tabindex: "0", onClick: () => this._openSpaceMemberCard(spaceId, space, member) }, [
-                h("div", { className: "space-member-avatar" }, (member.name || "?").slice(0, 1).toUpperCase()),
-                h("div", { className: "space-member-copy" }, [h("strong", {}, member.name), h("span", {}, `@${member.username || "member"}`)]),
-                member.is_owner ? h("span", { className: "badge badge-success" }, "Owner") : null,
-            ])) : [h("p", { className: "field-hint" }, "No members found.")]));
+            const myId = (await Session.getUser())?.id;
+            mount(list, MemberList((data.members || []).map(member => ({
+                id: member.id, name: member.name, username: member.username,
+                profile_pic: member.profile_pic, bio: member.bio,
+                role: member.is_owner ? "Owner" : "Member",
+                isSelf: String(member.id) === String(myId),
+                actions: space.is_owner && !member.is_owner ? [{
+                    icon: "person_remove", label: "Remove from space", danger: true,
+                    onSelect: () => confirmAction({
+                        title: `Remove ${member.name}?`,
+                        message: "They will lose access to this student space and its files.",
+                        confirmLabel: "Remove member", danger: true,
+                        onConfirm: async () => {
+                            await SpacesApi.removeMember(spaceId, member.id);
+                            Toast.success("Member removed");
+                            setTimeout(() => Sheet.close(), 0);
+                            this._renderSpace(qs("#app-content"), spaceId);
+                        },
+                    }),
+                }] : [],
+            })), { labels: { Owner: "Owner", Member: "Members" } }));
         } catch (err) { mount(list, h("p", { className: "field-hint" }, err.message || "Couldn't load members.")); }
     },
 
-    _openSpaceMemberCard(spaceId, space, member) {
-        const canRemove = !!space.is_owner && !member.is_owner;
-        const remove = canRemove ? h("button", {
-            className: "btn btn-danger btn-block", type: "button",
-            onClick: () => confirmAction({
-                title: `Remove ${member.name}?`,
-                message: "They will lose access to this student space and its files.",
-                confirmLabel: "Remove member", danger: true,
-                onConfirm: async () => {
-                    try {
-                        await SpacesApi.removeMember(spaceId, member.id);
-                        Toast.success("Member removed");
-                        setTimeout(() => { Sheet.close(); Sheet.close(); }, 0);
-                        this._renderSpace(qs("#app-content"), spaceId);
-                    } catch (err) { Toast.fromApiError(err); }
-                },
-            }),
-        }, [h("span", { className: "material-symbols-rounded" }, "person_remove"), " Remove from space"]) : null;
-        Sheet.open(h("div", { className: "profile-preview space-member-profile" }, [
-            h("div", { className: "sheet-handle" }),
-            h("div", { className: "space-member-avatar space-member-avatar-large" }, (member.name || "?").slice(0, 1).toUpperCase()),
-            h("h2", {}, member.name),
-            h("p", { className: "profile-username" }, `@${member.username || "member"}`),
-            h("span", { className: `badge ${member.is_owner ? "badge-owner" : "badge-role"}` }, member.is_owner ? "Owner" : "Member"),
-            remove,
-        ]));
+    // ---------------- SHARING ----------------
+    async _shareText(title, text) {
+        try {
+            if (navigator.share) { await navigator.share({ title, text }); return; }
+        } catch (err) {
+            if (err?.name === "AbortError") return;
+        }
+        if (await copyToClipboard(text)) Toast.success("Copied. Paste it anywhere to share.");
+        else Toast.error(text);
+    },
+
+    _shareSpace(space) {
+        const code = space?.join_code || space?.inviteCode;
+        if (!code) { Toast.error("This space has no invite code"); return; }
+        this._shareText(space.name, `Join my Notely space "${space.name}" with the code ${code}`);
+    },
+
+    async _shareFile(file) {
+        try {
+            const res = await SharingApi.createLink("space_file", file.id);
+            const url = new URL("share.html", location.href);
+            url.hash = res.token;
+            await this._shareText(file.name, url.href);
+        } catch (err) { Toast.fromApiError(err); }
     },
 
     // ---------------- SUBFOLDER VIEW ----------------
@@ -777,6 +790,11 @@ const SpacesPage = {
                 h("span", { className: "material-symbols-rounded" }, "content_copy"),
                 h("div", {}, [h("strong", {}, "Copy Invite Code"), h("span", {}, sp.join_code)]),
             ]),
+            h("button", {
+                className: "space-popover-item",
+                type: "button",
+                onClick: () => { Sheet.close(); this._shareSpace(sp); },
+            }, [h("span", { className: "material-symbols-rounded" }, "share"), h("div", {}, [h("strong", {}, "Share Space")])]),
         ];
 
         if (isOwner) {
@@ -897,6 +915,19 @@ const SpacesPage = {
             h("button", {
                 className: "space-popover-item",
                 type: "button",
+                onClick: async () => {
+                    Sheet.close();
+                    let space = this._cachedCurrentSpace;
+                    if (!space || String(space.id) !== String(spaceId)) {
+                        try { space = (await SpacesApi.get(spaceId)).space; }
+                        catch (err) { Toast.fromApiError(err); return; }
+                    }
+                    this._shareSpace(space);
+                },
+            }, [h("span", { className: "material-symbols-rounded" }, "share"), h("div", {}, [h("strong", {}, "Share Space Invite")])]),
+            h("button", {
+                className: "space-popover-item",
+                type: "button",
                 onClick: () => {
                     Sheet.close();
                     this._openRenameFolderSheet(spaceId, folder.id, folder.name);
@@ -998,6 +1029,11 @@ const SpacesPage = {
                 h("span", { className: "material-symbols-rounded" }, "visibility"),
                 h("div", {}, [h("strong", {}, "Open PDF")]),
             ]),
+            h("button", {
+                className: "action-tile",
+                type: "button",
+                onClick: () => { Sheet.close(); this._shareFile(file); },
+            }, [h("span", { className: "material-symbols-rounded" }, "share"), h("div", {}, [h("strong", {}, "Share link")])]),
             h("button", {
                 className: "action-tile",
                 type: "button",

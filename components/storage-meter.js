@@ -120,6 +120,8 @@ const StorageMeter = {
         let user = null;
 
         const paint = info => {
+            if (info && info.enabled === false) { el.style.display = "none"; return; }
+            el.style.display = "";
             if (!info) {
                 mount(el, h("div", { className: "skeleton sm-side-skeleton" }));
                 return;
@@ -157,6 +159,8 @@ const StorageMeter = {
         const card = h("div", { className: "card sm-card" });
 
         const paint = info => {
+            if (info && info.enabled === false) { card.style.display = "none"; return; }
+            card.style.display = "";
             if (!info) {
                 mount(card, this._head("ok", null), h("div", { className: "sm-skeleton" }, [
                     h("div", { className: "skeleton skeleton-line", style: "height:34px;width:55%;flex:none" }),
@@ -171,6 +175,7 @@ const StorageMeter = {
             const needsMore = level.key !== "ok";
             mount(card,
                 this._head(level.key, level.label),
+                h("span", { className: "badge badge-success student-offer" }, `Student offer: ${formatBytes(info.quota_bytes)} free`),
                 h("div", { className: "sm-usage" }, [
                     h("strong", {}, formatBytes(info.used_bytes)),
                     h("span", {}, `of ${formatBytes(info.quota_bytes)} used`),

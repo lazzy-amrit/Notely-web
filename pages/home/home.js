@@ -34,7 +34,7 @@ const HomePage = {
 
         const quick = h("div", { className: "home-quick" }, [
             this._quickAction("star", "Starred", "starred", () => Router.go("notes")),
-            this._quickAction("folder_shared", "Spaces", "space", () => Router.go("spaces")),
+            isStudentAccount() ? this._quickAction("folder_shared", "Spaces", "space", () => Router.go("spaces")) : null,
             this._quickAction("school", "Schools", "class", () => Router.go("schools")),
             this._quickAction("menu_book", "Notes", "note", () => Router.go("notes")),
             this._quickAction("person", "Profile", "plain", () => Router.go("profile")),
@@ -204,7 +204,7 @@ const HomePage = {
             this._stat("picture_as_pdf", "note", state.stars ? (stars.notes?.length || 0) : "–", "Starred notes", () => Router.go("notes")),
         ]));
 
-        if (state.storage) parts.push(this._storageGlance(state.storage));
+        if (state.storage && state.storage.enabled !== false) parts.push(this._storageGlance(state.storage));
 
         // Continue reading: notes the user has started but not finished.
         parts.push(this._startedNotes(stars));
@@ -226,7 +226,7 @@ const HomePage = {
             }, [
                 Avatar(s.name, s.profile_pic, "sm"),
                 h("div", { className: "home-row-text" }, [h("div", { className: "home-row-title" }, s.name)]),
-                h("span", { className: "home-chip" }, s.role),
+                h("span", { className: "home-chip" }, roleName(s.role)),
                 h("span", { className: "material-symbols-rounded home-chev" }, "chevron_right"),
             ])));
             parts.push(list);
@@ -265,13 +265,13 @@ const HomePage = {
         if (schools && schools.length) {
             const s = schools[0];
             return this._heroCard({
-                eyebrow: "Your school", title: s.name, sub: `You're a ${String(s.role || "member").toLowerCase()} here`,
+                eyebrow: "Your school", title: s.name, sub: s.status === "approved" ? `You're ${s.role === "Owner" ? "the School Admin" : `a ${String(s.role || "member").toLowerCase()}`} here` : "Under review",
                 art: "school", label: "Open school", onClick: () => Router.go(`schools/${s.id}`),
             });
         }
         return this._heroCard({
             eyebrow: "Get started", title: "Join your school",
-            sub: "Use the code your teacher shared, or create a school if you teach.",
+            sub: "Use the join code from your school.",
             art: "school", label: "Go to Schools", onClick: () => Router.go("schools"),
         });
     },
@@ -451,7 +451,7 @@ const HomePage = {
         const items = this._starItems(stars);
         const schoolItems = (schools || []).map(s => ({
             kind: "school", tag: "School", icon: "school", art: "school",
-            title: s.name, subtitle: s.role || s.description || "",
+            title: s.name, subtitle: (s.role && roleName(s.role)) || s.description || "",
             go: () => Router.go(`schools/${s.id}`),
         }));
         const matches = [...items, ...schoolItems].filter(i => this._match(i, query));

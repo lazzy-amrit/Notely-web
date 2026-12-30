@@ -40,6 +40,7 @@ if ("serviceWorker" in navigator) {
     Router.register("schools", (c, p) => SchoolsPage.render(c, p));
     Router.register("profile", (c, p) => ProfilePage.render(c, p));
     Router.register("policies", (c, p) => PoliciesPage.render(c, p));
+    Router.register("setup", (c) => SetupPage.render(c));
 
     // Paint immediately from whatever local user/cache state exists.
     // Token refresh, /auth/me reconciliation and secondary API warm-up
@@ -60,6 +61,15 @@ if ("serviceWorker" in navigator) {
             location.href = "auth/login.html";
             return;
         }
+    }
+
+    // Admins and Teachers without a school are taken to the setup step.
+    const me = await Session.getUser();
+    const role = (me?.role || "").toLowerCase();
+    if ((role === "admin" || role === "teacher") && /^#?\/?(home)?$/.test(location.hash)) {
+        SchoolsApi.onboardingStatus()
+            .then(status => { if (SetupPage.needsSetup(status)) Router.go("setup"); })
+            .catch(() => {});
     }
 
     // Secondary data warm-up runs independent of first paint.

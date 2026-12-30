@@ -12,7 +12,7 @@
 // stay readable and scrollable on a phone.
 // ------------------------------------------------------------------
 
-const POLICY_UPDATED = "Last updated: 10 August 2026";
+const POLICY_UPDATED = "Last updated: 30 December 2026";
 
 const POLICY_CONTENT = {
     terms: {
@@ -25,7 +25,7 @@ const POLICY_CONTENT = {
             },
             {
                 heading: "2. Your account and your school",
-                body: "Access to a school is granted with a join code. Access to a class section requires you to join that section explicitly. Opening or viewing something does not make you a member of it. School Owners and Teachers manage schools, classes, sections, roles and members, and may remove members or content from the spaces they manage.",
+                body: "Access to a school is granted with a join code. Access to a class section requires you to join that section explicitly. Opening or viewing something does not make you a member of it. School Admins manage their school, its classes, roles and members. Teachers manage the classes assigned to them. Both may remove content from the spaces they manage. Details you give to register a school, and the ID photo you send to join as a teacher, must be genuine and your own to share.",
             },
             {
                 heading: "3. Prohibited content and behaviour",
@@ -58,7 +58,7 @@ const POLICY_CONTENT = {
             },
             {
                 heading: "5. Enforcement",
-                body: "If you break these terms, we or the Owners/Teachers of your school may take action proportionate to what happened, including:",
+                body: "If you break these terms, we or the School Admins and Teachers of your school may take action proportionate to what happened, including:",
                 bullets: [
                     "removing or hiding the content",
                     "restricting your access to a class, section, group or school",
@@ -89,6 +89,8 @@ const POLICY_CONTENT = {
                 bullets: [
                     "Account details you provide: name, username, email, password (stored hashed, never in plain text), and optional profile picture and bio.",
                     "School and class data: the schools you belong to, your role, and the class sections you have explicitly joined.",
+                    "If you register a school: its code, name, official email, phone number, number of students, state and city. We use these to check that the school is real, and may call the number.",
+                    "If you ask to join as a teacher: a photo of your teacher ID card.",
                     "Content you create: notes and their PDF files, and subjects and chapters you manage.",
                     "Basic technical data needed to operate the app, such as your app version for updates and errors reported by the app.",
                 ],
@@ -102,9 +104,11 @@ const POLICY_CONTENT = {
                 body: "",
                 bullets: [
                     "Note PDFs are private. They are served only to members of the class section the note belongs to, and every request is permission-checked on the server.",
-                    "Your name, username and profile picture are visible to people in your schools.",
+                    "Your name, username, profile picture and bio are visible to people in your schools and student spaces.",
+                    "Teacher ID photos are stored privately and can be viewed only by the School Admins of the school you applied to, through links that expire after a few minutes.",
+                    "A school's phone number can be seen by members of that school.",
                     "School pictures are visible to members of that school.",
-                    "School Owners and Teachers can see the members of the schools and classes they manage, and can manage roles and content there.",
+                    "School Admins and Teachers can see the members of the schools and classes they manage, and can manage roles and content there.",
                 ],
             },
             {
@@ -117,11 +121,11 @@ const POLICY_CONTENT = {
             },
             {
                 heading: "Your choices",
-                body: "You can edit your profile at any time, leave a school or class section, delete notes you're allowed to delete, and delete your account from Profile > Account. Deleting your account removes your profile and login. Content shared into a class may remain visible to that class where removing it would break other people's records; ask an Owner or Teacher to remove specific content.",
+                body: "You can edit your profile at any time, leave a school or class section, delete notes you're allowed to delete, and delete your account from Profile > Account. Deleting your account removes your profile and login. Content shared into a class may remain visible to that class where removing it would break other people's records; ask a School Admin or Teacher to remove specific content.",
             },
             {
                 heading: "Retention and limits",
-                body: "We keep content while your account and its schools/classes exist, and while needed to operate the app or meet a legal obligation. No online service is completely secure and we cannot guarantee against loss — please keep your own copy of anything you can't afford to lose.",
+                body: "A teacher ID photo is deleted when your request is approved, rejected or withdrawn, or when your account is deleted. We keep content while your account and its schools/classes exist, and while needed to operate the app or meet a legal obligation. No online service is completely secure and we cannot guarantee against loss — please keep your own copy of anything you can't afford to lose.",
             },
             {
                 heading: "Children and school use",
@@ -129,7 +133,7 @@ const POLICY_CONTENT = {
             },
             {
                 heading: "Contact",
-                body: "For a privacy question, a data request, or to report content, contact your school's Notely Owner or Teacher, who can escalate it to us.",
+                body: "For a privacy question, a data request, or to report content, email notely.team@gmail.com, or contact your school's School Admin or Teacher.",
             },
         ],
     },
@@ -146,7 +150,7 @@ const POLICY_CONTENT = {
                     "Use your real identity within your school.",
                     "Be respectful with everyone in your school.",
                     "Only upload files you have the right to share.",
-                    "Report anything harmful to an Owner or Teacher.",
+                    "Report anything harmful to a School Admin or Teacher.",
                 ],
             },
             {
