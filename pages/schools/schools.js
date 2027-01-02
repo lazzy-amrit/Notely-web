@@ -73,7 +73,7 @@ const SchoolsPage = {
         ]);
     },
 
-    _canManage(role) { return role === "Owner"; },
+    _canManage(role) { return role === "Owner" || role === "Teacher"; },
 
     // One short line for schools that have no description of their own.
     _roleHint(role) {

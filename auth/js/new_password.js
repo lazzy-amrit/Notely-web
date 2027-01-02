@@ -56,6 +56,9 @@ const newEyeIcon = document.getElementById("newEyeIcon");
 
 const confirmEyeIcon = document.getElementById("confirmEyeIcon");
 
+const ruleLength = document.getElementById("ruleLength");
+const ruleMatch = document.getElementById("ruleMatch");
+
 toggleNewPassword.addEventListener("click", () => {
 
     if (newPassword.type === "password") {
@@ -99,13 +102,16 @@ toggleConfirmPassword.addEventListener("click", () => {
 
 function checkForm() {
 
-    const valid =
+    const pass = newPassword.value;
+    const confirm = confirmPassword.value;
 
-        newPassword.value.length >= 6 &&
+    const lenOk = pass.length >= 6;
+    const matchOk = pass.length > 0 && pass === confirm;
 
-        confirmPassword.value.length >= 6 &&
+    ruleLength.classList.toggle("valid", lenOk);
+    ruleMatch.classList.toggle("valid", matchOk);
 
-        newPassword.value === confirmPassword.value;
+    const valid = lenOk && matchOk;
 
     createBtn.disabled = !valid;
 

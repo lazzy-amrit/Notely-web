@@ -26,6 +26,7 @@ const togglePassword = document.getElementById("togglePassword");
 const backBtn = document.getElementById("backBtn");
 
 const emailError = document.getElementById("emailError");
+const registerError = document.getElementById("registerError");
 
 // ------------------------------------------------
 // Back Button
@@ -246,8 +247,6 @@ form.addEventListener("submit", async e => {
     // Clear previous email error
     email.classList.remove("error");
     emailError.textContent = "";
-
-const registerError = document.getElementById("registerError");
 
 // Send request
     let response;
