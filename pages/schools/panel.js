@@ -69,6 +69,13 @@ const SchoolPanelPage = {
                 ? "No classes yet. Add them from the school page."
                 : "Your School Admin hasn't assigned you to a class yet."));
 
+        if (!isAdmin) {
+            blocks.push(h("button", {
+                className: "btn btn-ghost btn-block", type: "button",
+                onClick: () => Router.go(`schools/${schoolId}`),
+            }, "Open school page"));
+        }
+
         mount(container, header, ...blocks);
     },
 

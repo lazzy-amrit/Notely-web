@@ -129,7 +129,8 @@ const SchoolsPage = {
 
             mount(listWrap, ...mine.map(s => h("button", {
                 className: "entity-row", type: "button",
-                onClick: () => Router.go(s.status === "approved" ? `schools/${s.id}` : "setup"),
+                onClick: () => Router.go(s.status !== "approved" ? "setup"
+                    : s.role === "Teacher" ? `schools/${s.id}/panel` : `schools/${s.id}`),
             }, [
                 Avatar(s.name, s.profile_pic, "md"),
                 h("div", { className: "entity-copy" }, [

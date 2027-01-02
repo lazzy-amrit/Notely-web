@@ -70,6 +70,7 @@ const SetupPage = {
                 withdraw(pending)));
         } else if (approved) {
             blocks.push(notice("verified", approved.name, "Your school is ready.", open(approved)));
+            if (status.role === "teacher") blocks.push(this.teacherForm(reload, "Join another school"));
         } else if (waiting) {
             blocks.push(notice("hourglass_top", "Your school is under review",
                 `${waiting.name} was sent to the Notely team. We may call the school to confirm.`));
@@ -143,7 +144,7 @@ const SetupPage = {
         ]);
     },
 
-    teacherForm(done) {
+    teacherForm(done, title = "Join as a teacher") {
         const code = h("input", { placeholder: "e.g. ABC-123", maxlength: "8", style: "text-transform:uppercase" });
         const photo = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp" });
         const button = h("button", { className: "btn btn-primary btn-block", type: "submit" }, "Send to School Admin");
@@ -164,7 +165,7 @@ const SetupPage = {
                 }
             },
         }, [
-            h("h3", {}, "Join as a teacher"),
+            h("h3", {}, title),
             this.field("Join code", code),
             this.field("Photo of your teacher ID card", photo),
             h("p", { className: "field-hint" }, "Only your School Admins can see it. It is deleted after they decide."),

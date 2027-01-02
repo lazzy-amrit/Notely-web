@@ -24,7 +24,7 @@
 //   - API calls and anything cross-origin we don't know: never touched.
 // ------------------------------------------------------------------
 
-const CACHE_VERSION = "v0.0.9.0";
+const CACHE_VERSION = "v0.0.9.1";
 const SHELL_CACHE = `notely-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = "notely-runtime-v1";
 const MAX_RUNTIME_ENTRIES = 120;
